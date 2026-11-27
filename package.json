@@ -2,5 +2,11 @@
   "name": "ai-munim",
   "private": true,
   "type": "module",
-  "workspaces": ["apps/*", "packages/*"]
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "devDependencies": {
+    "dbmate": "^2.38.2"
+  }
 }
