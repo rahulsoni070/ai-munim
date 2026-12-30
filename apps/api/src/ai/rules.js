@@ -72,3 +72,34 @@ function parseItem(text) {
 }
 
 const title = (name) => name.trim().replace(/\s+/g, ' ').replace(/(^|\s)\p{L}/gu, (c) => c.toUpperCase());
+
+// A few common questions, matched by keywords. A real model understands any wording.
+export function questionToSqlByRules(question) {
+  const q = question.toLowerCase();
+
+  let when = 'sold_on >= CURRENT_DATE - 6';
+  let period = 'last 7 days';
+  if (/\b(aaj|today)\b/.test(q)) [when, period] = ['sold_on = CURRENT_DATE', 'today'];
+  else if (/\b(kal|yesterday)\b/.test(q)) [when, period] = ['sold_on = CURRENT_DATE - 1', 'yesterday'];
+  else if (/\b(mahine|mahina|month)\b/.test(q)) [when, period] = ["sold_on >= date_trunc('month', CURRENT_DATE)", 'this month'];
+
+  if (/\b(udhaar|udhar|baaki|baki|owe|owes|credit)\b/.test(q)) {
+    return { title: 'Who owes you', sql: 'SELECT customer, balance_rupees FROM udhaar WHERE balance_rupees > 0 ORDER BY balance_rupees DESC' };
+  }
+  if (/\b(stock|low|khatam|kam|reorder)\b/.test(q)) {
+    return { title: 'Items running low', sql: 'SELECT item, stock_qty FROM items WHERE stock_qty <= low_stock_at ORDER BY stock_qty' };
+  }
+  if (/\b(kya|item|items|cheez|product|zyada|most|best|top)\b/.test(q)) {
+    return {
+      title: `Best sellers, ${period}`,
+      sql: `SELECT item, SUM(qty) AS qty, SUM(amount_rupees) AS sales_rupees FROM sale_items WHERE ${when} GROUP BY item ORDER BY qty DESC LIMIT 5`,
+    };
+  }
+  if (/\b(kitna|kitne|kitni|sale|sales|bikri|becha|bika|sold|total|kamai)\b/.test(q)) {
+    return {
+      title: `Sales, ${period}`,
+      sql: `SELECT COALESCE(SUM(total_rupees), 0) AS sales_rupees, COUNT(*) AS bills FROM sales WHERE ${when}`,
+    };
+  }
+  return { sql: null, title: 'Without an AI model I only understand questions about sales, best sellers, udhaar and stock.' };
+}
