@@ -1,7 +1,7 @@
 {
  "engine": "rules (no AI model)",
  "usesModel": false,
- "date": "2026-12-30T19:13:32.837Z",
+ "date": "2026-12-30T19:22:23.142Z",
  "passed": 19,
  "total": 30,
  "percent": 63,
@@ -9,7 +9,7 @@
   {
    "text": "2 maggi 28, ek parle g 10",
    "pass": true,
-   "ms": 4
+   "ms": 3
   },
   {
    "text": "2 maggi 14",
@@ -19,7 +19,7 @@
   {
    "text": "maggi 14",
    "pass": true,
-   "ms": 0
+   "ms": 1
   },
   {
    "text": "teen bread 120",
@@ -49,7 +49,7 @@
   {
    "text": "2 kg chini 90, 5 kg atta 200",
    "pass": true,
-   "ms": 1
+   "ms": 0
   },
   {
    "text": "500 gm chini 23",
@@ -81,14 +81,14 @@
   {
    "text": "3 good day 90 gpay se",
    "pass": false,
-   "ms": 0,
+   "ms": 1,
    "want": "{\"items\":[[\"good day\",3,90]],\"customer\":null,\"payment\":\"upi\"}",
    "got": "{\"items\":[[\"good day 90 se\",3,null]],\"customer\":null,\"payment\":\"upi\"}"
   },
   {
    "text": "mohan lal udhaar 1 chai patti 60 aur 1 chini 45",
    "pass": false,
-   "ms": 1,
+   "ms": 0,
    "want": "{\"items\":[[\"chai patti\",1,60],[\"chini\",1,45]],\"customer\":\"mohan lal\",\"payment\":\"udhaar\"}",
    "got": "{\"items\":[[\"chini\",1,45],[\"mohan lal 1 chai patti\",1,60]],\"customer\":null,\"payment\":\"udhaar\"}"
   },
@@ -109,7 +109,7 @@
   {
    "text": "ek darjan anda 84",
    "pass": false,
-   "ms": 0,
+   "ms": 1,
    "want": "{\"items\":[[\"anda\",12,84]],\"customer\":null,\"payment\":\"cash\"}",
    "got": "{\"items\":[[\"darjan anda\",1,84]],\"customer\":null,\"payment\":\"cash\"}"
   },
@@ -128,7 +128,7 @@
   {
    "text": "1 coconut oil 95",
    "pass": true,
-   "ms": 0
+   "ms": 1
   },
   {
    "text": "2 pepsi",
