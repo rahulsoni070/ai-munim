@@ -1,0 +1,33 @@
+@import 'tailwindcss';
+
+/* The look comes from a bahi-khata, the red cloth register a munim writes in. */
+@theme {
+  --font-sans: 'Hind', system-ui, sans-serif;
+
+  --color-bahi: #8c1c13;       /* the red cover */
+  --color-bahi-dark: #6d130c;
+  --color-bahi-soft: #fbeeec;
+  --color-thread: #f2b23e;     /* the yellow thread */
+  --color-ink: #221c1a;
+  --color-ink-soft: #6a605c;
+  --color-line: #e4dedb;
+  --color-page: #f6f4f3;
+  --color-paid: #1f6f43;
+  --color-paid-soft: #e8f4ed;
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Digits of the same width, so amounts line up under each other. */
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-bahi);
+  outline-offset: 2px;
+}

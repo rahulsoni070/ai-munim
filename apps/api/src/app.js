@@ -8,6 +8,7 @@ import { errorHandler, notFound } from './middleware/errors.js';
 import { generalLimit } from './middleware/rateLimit.js';
 import { createAuthRouter } from './routes/auth.js';
 import { staffRouter } from './routes/staff.js';
+import { serveWebsite } from './website.js';
 
 export function createApp() {
   const app = express();
@@ -32,6 +33,7 @@ export function createApp() {
   app.use('/api/staff', requireLogin, staffRouter);
 
   app.use('/api', notFound);
+  serveWebsite(app);
   app.use(errorHandler);
   return app;
 }
