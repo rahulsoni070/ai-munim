@@ -6,6 +6,7 @@ import { pool } from './db.js';
 import { requireLogin } from './middleware/auth.js';
 import { errorHandler, notFound } from './middleware/errors.js';
 import { generalLimit } from './middleware/rateLimit.js';
+import { createAiRouter } from './routes/ai.js';
 import { createAuthRouter } from './routes/auth.js';
 import { shopRouter } from './routes/shop.js';
 import { staffRouter } from './routes/staff.js';
@@ -32,6 +33,7 @@ export function createApp() {
 
   // Everything below needs a login
   app.use('/api/staff', requireLogin, staffRouter);
+  app.use('/api/ai', requireLogin, createAiRouter());
   app.use('/api', requireLogin, shopRouter);
 
   app.use('/api', notFound);

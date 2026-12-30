@@ -16,6 +16,15 @@ const envSchema = z.object({
 
   // Staff can give udhaar up to this amount in one bill. Above it, the owner must save it.
   STAFF_UDHAAR_LIMIT_RUPEES: z.coerce.number().default(5000),
+
+  // AI model. With no key the app still runs, on simple rules instead of AI.
+  LLM_API_KEY: z.string().optional(),
+  LLM_BASE_URL: z.url().default('https://generativelanguage.googleapis.com/v1beta/openai/'),
+  LLM_MODEL: z.string().default('gemini-helium'),
+  LLM_REASONING_EFFORT: z.enum(['minimal', 'low', 'medium', 'high']).optional(),
+  LLM_FALLBACK_MODEL: z.string().optional(),
+  LLM_FALLBACK_BASE_URL: z.url().optional(),
+  LLM_FALLBACK_API_KEY: z.string().optional(),
 });
 
 // An empty line in .env (LLM_API_KEY=) means "not set".
