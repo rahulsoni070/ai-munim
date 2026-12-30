@@ -13,6 +13,9 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
   ACCESS_TOKEN_MINUTES: z.coerce.number().default(15),
   REFRESH_TOKEN_DAYS: z.coerce.number().default(7),
+
+  // Staff can give udhaar up to this amount in one bill. Above it, the owner must save it.
+  STAFF_UDHAAR_LIMIT_RUPEES: z.coerce.number().default(5000),
 });
 
 // An empty line in .env (LLM_API_KEY=) means "not set".
