@@ -9,7 +9,6 @@ The steps of every RAG system:
 Our chunk is ONE ENTRY of the list ("123. 1905 Pastry, cakes, biscuits...").
 Cutting every 500 letters would mix two goods with two different rates in one chunk.
 """
-import os
 import re
 import sys
 from pathlib import Path
@@ -17,9 +16,12 @@ from pathlib import Path
 import psycopg
 from pypdf import PdfReader
 
-from embeddings import embed_many, model_name
-
 HERE = Path(__file__).parent
+sys.path.append(str(HERE.parents[1] / "services/ai"))  # use the same embeddings and settings as the AI service
+
+from app.embeddings import embed_many, model_name  # noqa: E402
+from app.settings import get_settings  # noqa: E402
+
 RATES = {
     "file": HERE / "notification-9-2025-rates.pdf",
     "source": "Notification 9/2025-Central Tax (Rate), 17 Sep 2025",
@@ -45,16 +47,6 @@ SCHEDULE = re.compile(r"^Schedule\s+([IVX]+)\s*[–-]")
 PAGE_HEADER = re.compile(r"GAZETTE OF INDIA|^\[.*3\(i\)\]|^\(1\)|^S\. ?No|^Sub-heading|^heading/Tariff|^item$|^Description of", re.I)
 # "1905 40 00 Rusks..." -> code "1905 40 00", then the goods
 HSN = re.compile(r"^((?:\[?(?:\d{2,8}|or|and|to|except|other than|Any Chapter|Chapter)[\s,;/\]]*)+)(.*)$", re.S)
-
-
-def load_env():
-    """Read .env by hand, so there is one package less to install."""
-    env_file = HERE.parents[1] / ".env"
-    if env_file.exists():
-        for line in env_file.read_text().splitlines():
-            key, sep, value = line.partition("=")
-            if sep and not key.startswith("#"):
-                os.environ.setdefault(key.strip(), value.strip().strip('"'))
 
 
 def lines_of(document):
@@ -126,7 +118,6 @@ def read_all_chunks():
 
 
 def main():
-    load_env()
     chunks = read_all_chunks()
     print(f"Read {len(chunks)} entries. Making vectors with: {model_name()}")
 
@@ -135,7 +126,7 @@ def main():
         vectors += embed_many([c["content"] for c in chunks[start : start + 100]])
         print(f"  {len(vectors)} of {len(chunks)}", file=sys.stderr)
 
-    with psycopg.connect(os.environ["DATABASE_URL"]) as db:
+    with psycopg.connect(get_settings().database_url) as db:
         db.execute("DELETE FROM gst_chunks")  # start fresh, so running twice never makes doubles
         with db.cursor() as cur:
             cur.executemany(

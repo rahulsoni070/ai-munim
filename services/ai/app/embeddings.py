@@ -8,16 +8,17 @@ The local way is written twice, here and in apps/api/src/ai/embeddings.js, and b
 the SAME numbers. A test checks that with evals/embedding-check.json.
 """
 import math
-import os
 import re
 import unicodedata
+
+from .settings import get_settings
 
 SIZE = 768
 LOCAL_NAME = "local-spelling-v1"
 
 
 def model_name() -> str:
-    return os.environ.get("EMBED_MODEL") or LOCAL_NAME
+    return get_settings().embed_model or LOCAL_NAME
 
 
 def _hash(text: str) -> int:
@@ -48,8 +49,8 @@ def embed_many(texts: list[str]) -> list[list[float]]:
     from openai import OpenAI
 
     client = OpenAI(
-        api_key=os.environ["LLM_API_KEY"],
-        base_url=os.environ.get("LLM_BASE_URL") or "https://generativelanguage.googleapis.com/v1beta/openai/",
+        api_key=get_settings().llm_api_key,
+        base_url=get_settings().llm_base_url,
         max_retries=6,  # waits longer each time when the free limit is reached
     )
     reply = client.embeddings.create(model=model_name(), input=texts, dimensions=SIZE)
