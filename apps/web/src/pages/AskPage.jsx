@@ -12,6 +12,16 @@ const EXAMPLES = [
   'Remind everyone above 500',
 ];
 
+// The tools of the Python agent, in simple words
+const STEP_NAMES = {
+  run_sql: 'read your register',
+  search_gst: 'searched the GST list',
+  make_reminders: 'made reminders',
+  propose_sale: 'prepared a bill',
+  propose_payment: 'prepared a payment',
+  propose_stock: 'prepared stock',
+};
+
 export default function AskPage() {
   const [turns, setTurns] = useState([]); // { question, cards, reply }
   const [message, setMessage] = useState('');
@@ -60,6 +70,7 @@ export default function AskPage() {
             <p className="ml-auto w-fit max-w-[85%] rounded-xl bg-bahi px-4 py-2 text-white">{turn.question}</p>
             {turn.reply && <AnswerCard card={{ type: 'text', text: turn.reply }} />}
             {turn.cards.map((card, i) => <AnswerCard key={i} card={card} />)}
+            {turn.trail?.length > 0 && <p className="text-sm text-ink-soft">Steps: {turn.trail.map((s) => STEP_NAMES[s.tool] ?? s.tool).join(' → ')}</p>}
           </article>
         ))}
         {busy && <p role="status" className="text-ink-soft">Checking your register…</p>}

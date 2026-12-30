@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { usesAiService } from '../ai/aiService.js';
 import { engineName, hasModel } from '../ai/llm.js';
 import { parseSale } from '../ai/parseSale.js';
 import { chat } from '../ai/planner.js';
@@ -18,7 +19,7 @@ export function createAiRouter() {
   const router = Router();
 
   // The website uses this to show "no AI key" honestly.
-  router.get('/engine', (req, res) => res.json({ engine: engineName, usesModel: hasModel }));
+  router.get('/engine', (req, res) => res.json({ engine: engineName, usesModel: hasModel || usesAiService }));
 
   // ✋ The two buttons on an Approve card. They use no AI, so they come before the AI limit.
   router.post('/actions/:id/approve', requireOwner, async (req, res) => {
