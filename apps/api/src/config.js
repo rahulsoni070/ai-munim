@@ -25,6 +25,7 @@ const envSchema = z.object({
   LLM_FALLBACK_MODEL: z.string().optional(),
   LLM_FALLBACK_BASE_URL: z.url().optional(),
   LLM_FALLBACK_API_KEY: z.string().optional(),
+  EMBED_MODEL: z.string().optional(), // empty = compare spelling only, no key needed
 });
 
 // An empty line in .env (LLM_API_KEY=) means "not set".
@@ -35,7 +36,9 @@ export function readConfig(env = process.env) {
     const problems = result.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`);
     throw new Error(`Your .env has a problem:\n${problems.join('\n')}`);
   }
-  return result.data;
+  const settings = result.data;
+  if (settings.EMBED_MODEL && !settings.LLM_API_KEY) throw new Error('EMBED_MODEL needs LLM_API_KEY too.');
+  return settings;
 }
 
 export const config = readConfig();

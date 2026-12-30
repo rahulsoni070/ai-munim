@@ -103,3 +103,16 @@ export function questionToSqlByRules(question) {
   }
   return { sql: null, title: 'Without an AI model I only understand questions about sales, best sellers, udhaar and stock.' };
 }
+
+// Shop words -> words used in the official English GST list. Used for the keyword half of the search.
+const GOODS = {
+  sabun: 'toilet soap', soap: 'toilet soap', doodh: 'fresh milk', milk: 'fresh milk', chini: 'refined sugar', sugar: 'refined sugar',
+  namak: 'table salt', chai: 'tea', patti: '', chaipatti: 'tea', maggi: 'noodles', biskut: 'biscuits', tel: 'edible oil',
+  dahi: 'curd', bread: 'bread', roti: 'roti', atta: 'flour', pepsi: 'aerated waters sweetening', coke: 'aerated waters sweetening', cola: 'aerated waters sweetening',
+  colddrink: 'aerated waters sweetening', manjan: 'toothpaste', namkeen: 'namkeens bhujia mixture',
+};
+const QUESTION_WORDS = /\b(gst|tax|rate|kitna|kitni|kya|hai|he|par|pe|on|ka|ki|ke|of|the|is|what|how|much|for|lagta|lagti|lagega|percent|batao|tell|me)\b/g;
+
+export const goodsWords = (question) =>
+  question.toLowerCase().replace(/[^a-z ]/g, ' ').replace(QUESTION_WORDS, ' ').split(/\s+/).filter(Boolean)
+    .map((word) => GOODS[word] ?? word).join(' ').trim();
