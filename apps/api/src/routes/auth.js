@@ -1,9 +1,8 @@
 import { Router } from 'express';
 import { loginSchema, signupSchema } from '@ai-munim/shared';
 import { config } from '../config.js';
+import { loginLimit, signupLimit } from '../middleware/rateLimit.js';
 import * as auth from '../services/authService.js';
-
-export const authRouter = Router();
 
 const COOKIE = 'munim_refresh';
 const cookieOptions = {
@@ -18,19 +17,26 @@ function sendSession(res, status, { accessToken, refreshToken, session }) {
   res.status(status).json({ accessToken, session });
 }
 
-authRouter.post('/signup', async (req, res) => {
-  sendSession(res, 201, await auth.signup(signupSchema.parse(req.body)));
-});
+// A function, so that every app (and every test) gets its own fresh rate-limit counters.
+export function createAuthRouter() {
+  const authRouter = Router();
 
-authRouter.post('/login', async (req, res) => {
-  sendSession(res, 200, await auth.login(loginSchema.parse(req.body)));
-});
+  authRouter.post('/signup', signupLimit(), async (req, res) => {
+    sendSession(res, 201, await auth.signup(signupSchema.parse(req.body)));
+  });
 
-authRouter.post('/refresh', async (req, res) => {
-  sendSession(res, 200, await auth.refresh(req.cookies[COOKIE]));
-});
+  authRouter.post('/login', loginLimit(), async (req, res) => {
+    sendSession(res, 200, await auth.login(loginSchema.parse(req.body)));
+  });
 
-authRouter.post('/logout', async (req, res) => {
-  await auth.logout(req.cookies[COOKIE]);
-  res.clearCookie(COOKIE, cookieOptions).status(204).end();
-});
+  authRouter.post('/refresh', async (req, res) => {
+    sendSession(res, 200, await auth.refresh(req.cookies[COOKIE]));
+  });
+
+  authRouter.post('/logout', async (req, res) => {
+    await auth.logout(req.cookies[COOKIE]);
+    res.clearCookie(COOKIE, cookieOptions).status(204).end();
+  });
+
+  return authRouter;
+}

@@ -1,13 +1,22 @@
 // Builds the Express app. It does not start listening, so tests can use it too.
 import cookieParser from 'cookie-parser';
 import express from 'express';
+import helmet from 'helmet';
 import { pool } from './db.js';
+import { requireLogin } from './middleware/auth.js';
 import { errorHandler, notFound } from './middleware/errors.js';
-import { authRouter } from './routes/auth.js';
+import { generalLimit } from './middleware/rateLimit.js';
+import { createAuthRouter } from './routes/auth.js';
+import { staffRouter } from './routes/staff.js';
 
 export function createApp() {
   const app = express();
 
+  // Our host puts exactly one proxy in front of us. This makes req.ip the real visitor.
+  app.set('trust proxy', 1);
+
+  app.use(helmet()); // safe default headers
+  app.use('/api', generalLimit());
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
 
@@ -16,7 +25,11 @@ export function createApp() {
     res.json({ ok: true });
   });
 
-  app.use('/api/auth', authRouter);
+  // Open to everyone
+  app.use('/api/auth', createAuthRouter());
+
+  // Everything below needs a login
+  app.use('/api/staff', requireLogin, staffRouter);
 
   app.use('/api', notFound);
   app.use(errorHandler);

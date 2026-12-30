@@ -19,3 +19,9 @@ export const loginSchema = z.object({
   email,
   password: z.string().min(1, 'Enter your password').max(200),
 });
+
+export const staffSchema = z.object({
+  name: z.string().trim().min(1, 'Enter a name').max(80),
+  email,
+  password,
+});
