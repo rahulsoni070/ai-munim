@@ -52,7 +52,7 @@ export async function askForJson({ user, feature, system, messages, schema }) {
       }
     }
   }
-  console.error(`AI failed for ${feature}:`, lastError?.message);
+  console.error(`AI failed for ${feature}:`, String(lastError?.message).slice(0, 200));
   throw new HttpError(503, 'ai_unavailable', 'The AI is not answering right now. You can still fill the bill by hand.');
 }
 
