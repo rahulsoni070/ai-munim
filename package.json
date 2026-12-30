@@ -12,7 +12,8 @@
     "build": "npm run build -w @ai-munim/web",
     "start": "npm start -w @ai-munim/api",
     "test": "npm test -w @ai-munim/api",
-    "db:up": "dbmate up"
+    "db:up": "dbmate up",
+    "eval:sales": "node --env-file-if-exists=.env evals/run-parse-sale.mjs"
   },
   "devDependencies": {
     "dbmate": "^2.38.2"
