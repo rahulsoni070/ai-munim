@@ -116,3 +116,30 @@ const QUESTION_WORDS = /\b(gst|tax|rate|kitna|kitni|kya|hai|he|par|pe|on|ka|ki|k
 export const goodsWords = (question) =>
   question.toLowerCase().replace(/[^a-z ]/g, ' ').replace(QUESTION_WORDS, ' ').split(/\s+/).filter(Boolean)
     .map((word) => GOODS[word] ?? word).join(' ').trim();
+
+// Which tool fits this message? Again only keywords.
+export function planByRules(message) {
+  const m = message.toLowerCase();
+  const number = Number(m.match(/\d+(\.\d+)?/)?.[0]) || null;
+
+  if (/\b(remind|reminder|reminders|yaad)\b/.test(m)) {
+    const everyone = /\b(everyone|all|sab|sabko|sabhi)\b/.test(m) || number;
+    const who = m.replace(/\b(remind|reminder|reminders|send|bhejo|bhej|do|ko|about|udhaar|to|ka|please|yaad|dilao)\b/g, ' ').trim();
+    return { steps: [{ tool: 'make_reminders', args: { customer: everyone || !who ? null : who, min_rupees: number } }] };
+  }
+  if (/\b(gst|tax)\b/.test(m)) return { steps: [{ tool: 'gst_lookup', args: { question: message } }] };
+
+  const paid = m.match(/^([\p{L} ]+?)\s+(?:ne|paid|gave)\s+(?:rs\.?|₹)?\s*(\d+(?:\.\d+)?)\s*(?:rupees|rs|rupaye|₹)?\s*(?:diye|diya|jama|paid|chukaye|wapas|de|back|$)/u);
+  if (paid) return { steps: [{ tool: 'record_payment', args: { customer: paid[1].trim(), amount_rupees: Number(paid[2]) } }] };
+
+  const stock = m.match(/(?:add\s+)?(\d+(?:\.\d+)?)\s+([\p{L}\d ]+?)\s+(?:stock|aaya|aaye|aayi|arrived|to stock|in stock)/u);
+  if (stock) return { steps: [{ tool: 'add_stock', args: { item: stock[2].replace(/\s+(to|in)$/, ''), qty: Number(stock[1]) } }] };
+
+  if (/\b(bill|likho|likh|sale likh)\b/.test(m)) {
+    const { items, customer, payment } = parseSaleByRules(message.replace(/^.*?\bbill\b\s*(banao|bana do|for|of)?\s*:?/i, ''));
+    if (items.length) {
+      return { steps: [{ tool: 'record_sale', args: { items: items.map((i) => ({ name: i.name, qty: i.qty, amount_rupees: i.amount })), customer, payment } }] };
+    }
+  }
+  return { steps: [{ tool: 'ask_shop', args: { question: message } }] };
+}

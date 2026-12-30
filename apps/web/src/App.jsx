@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router';
 import { useAuth } from './auth.jsx';
 import Layout from './components/Layout.jsx';
 import { Loading } from './components/ui.jsx';
+import AskPage from './pages/AskPage.jsx';
 import { LoginPage, SignupPage } from './pages/AuthPages.jsx';
 import HomePage from './pages/HomePage.jsx';
 import ItemsPage from './pages/ItemsPage.jsx';
@@ -15,7 +16,14 @@ const STAFF_TABS = [
   { to: '/udhaar', label: 'Udhaar' },
   { to: '/items', label: 'Items' },
 ];
-const OWNER_TABS = [{ to: '/home', label: 'Home' }, ...STAFF_TABS, { to: '/staff', label: 'Staff' }];
+const OWNER_TABS = [
+  { to: '/home', label: 'Home' },
+  { to: '/sale', label: 'Sale' },
+  { to: '/ask', label: 'Ask' },
+  { to: '/udhaar', label: 'Udhaar' },
+  { to: '/items', label: 'Items' },
+  { to: '/staff', label: 'Staff' },
+];
 
 export default function App() {
   const { session, isOwner } = useAuth();
@@ -39,6 +47,7 @@ export default function App() {
         <Route path="/udhaar/:id" element={<CustomerPage />} />
         <Route path="/items" element={<ItemsPage />} />
         {isOwner && <Route path="/home" element={<HomePage />} />}
+        {isOwner && <Route path="/ask" element={<AskPage />} />}
         {isOwner && <Route path="/staff" element={<StaffPage />} />}
         <Route path="*" element={<Navigate to={isOwner ? '/home' : '/sale'} replace />} />
       </Route>

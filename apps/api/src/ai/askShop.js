@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { withShop } from '../db.js';
 import { askForJson, hasModel } from './llm.js';
 import { questionToSqlByRules } from './rules.js';
-import { guardSql, SqlRefused } from './sqlGuard.js';
+import { guardSql, MAX_ROWS, SqlRefused } from './sqlGuard.js';
 
 const answerSchema = z.object({
   sql: z.string().max(4000).nullable(),
@@ -104,5 +104,5 @@ function summarise(title, columns, rows) {
     if (columns.length === 1) return `${title}: ${formatCell(rows[0][columns[0].name], columns[0].kind)}`;
     return `${title}: ${columns.map((c) => `${c.label} ${formatCell(rows[0][c.name], c.kind)}`).join(', ')}`;
   }
-  return `${title}: ${rows.length} rows`;
+  return rows.length === MAX_ROWS ? `${title} (first ${MAX_ROWS})` : title;
 }
