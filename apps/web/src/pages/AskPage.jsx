@@ -2,7 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { post } from '../api.js';
 import AnswerCard from '../components/AnswerCard.jsx';
 import EngineNote from '../components/EngineNote.jsx';
+import Icon from '../components/Icons.jsx';
+import VoiceInput from '../components/VoiceInput.jsx';
 import { Button, ErrorNote, inputStyle, PageTitle } from '../components/ui.jsx';
+import { useSaved } from '../hooks.js';
+import { canSpeak, speak, stopSpeaking } from '../voice.js';
 
 const EXAMPLES = [
   { title: 'Ask', lines: ['Is hafte sabse zyada kya bika?', 'Aaj kitna becha?', 'GST on biscuits?'] },
@@ -27,16 +31,42 @@ function stepsText(trail) {
   return [...counts].map(([tool, n]) => (STEP_NAMES[tool] ?? tool) + (n > 1 ? ` (${n} times)` : '')).join(', ');
 }
 
+// What to read aloud: the sentence, or a short version of the cards.
+function answerForEars({ reply, cards }) {
+  if (reply) return reply;
+  return cards.map((card) => {
+    if (card.type === 'approval') {
+      return `${card.changes.map((c) => c.title + (c.label ? `. ${c.label}: ${c.from} to ${c.to}` : `. Total ${c.total}`)).join('. ')}. Please check, then tap Approve.`;
+    }
+    if (card.type === 'table' && card.rows.length > 1) return `${card.text}. First is ${card.rows[0][card.columns[0].name]}.`;
+    return card.text;
+  }).join('. ');
+}
+
 // `turns` is the chat: [{ question, reply, cards, trail }]. It is kept in App.jsx.
 export default function AskPage({ turns, setTurns }) {
   const [message, setMessage] = useState('');
   const [waitingFor, setWaitingFor] = useState(null); // the question we are waiting on
   const [error, setError] = useState(null);
+  const [readAloud, setReadAloud] = useSaved('munim-read-aloud', 'off');
+  const [speaking, setSpeaking] = useState(null); // the turn that is being read
   const bottom = useRef(null);
+  const onPage = useRef(true);
 
   useEffect(() => {
     if (turns.length || waitingFor) bottom.current?.scrollIntoView({ block: 'end' });
   }, [turns.length, waitingFor]);
+
+  useEffect(() => {
+    onPage.current = true;
+    return () => { onPage.current = false; stopSpeaking(); }; // leaving the page stops the voice
+  }, []);
+
+  function read(answer, index) {
+    if (speaking === index) return stopSpeaking(); // its onend sets speaking to null
+    speak(answerForEars(answer), () => setSpeaking((now) => (now === index ? null : now)));
+    setSpeaking(index);
+  }
 
   async function ask(question) {
     setWaitingFor(question);
@@ -49,6 +79,7 @@ export default function AskPage({ turns, setTurns }) {
       ]);
       const answer = await post('/ai/chat', { message: question, history });
       setTurns((old) => [...old, { question, ...answer }]);
+      if (readAloud === 'on' && onPage.current) read(answer, turns.length);
     } catch (problem) {
       setError(problem);
       setMessage(question); // give the words back, so nothing must be typed again
@@ -66,7 +97,15 @@ export default function AskPage({ turns, setTurns }) {
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col">
-      <PageTitle title="Ask Munim" />
+      <PageTitle title="Ask Munim">
+        {canSpeak && (
+          <label className="flex min-h-11 cursor-pointer items-center gap-2">
+            <input type="checkbox" className="h-5 w-5 accent-bahi" checked={readAloud === 'on'}
+              onChange={(e) => { setReadAloud(e.target.checked ? 'on' : 'off'); if (!e.target.checked) stopSpeaking(); }} />
+            Read answers aloud
+          </label>
+        )}
+      </PageTitle>
       <EngineNote />
       <div aria-live="polite" className="flex-1 space-y-6">
         {turns.length === 0 && !waitingFor && (
@@ -89,7 +128,14 @@ export default function AskPage({ turns, setTurns }) {
             <Question text={turn.question} />
             {turn.reply && <p className="rounded-xl bg-white px-4 py-3 text-lg">{turn.reply}</p>}
             {turn.cards.map((card, c) => <AnswerCard key={c} card={card} onDecide={(decision) => decide(t, c, decision)} />)}
-            {turn.trail?.length > 0 && <p className="px-1 text-sm text-ink-soft">What I did: {stepsText(turn.trail)}</p>}
+            <div className="flex flex-wrap items-center gap-x-3 px-1 text-sm text-ink-soft">
+              {canSpeak && (
+                <button type="button" className="inline-flex min-h-11 items-center gap-1.5 font-medium text-bahi" onClick={() => read(turn, t)}>
+                  <Icon name={speaking === t ? 'stop' : 'speaker'} className="h-5 w-5" />{speaking === t ? 'Stop' : 'Listen'}
+                </button>
+              )}
+              {turn.trail?.length > 0 && <p>What I did: {stepsText(turn.trail)}</p>}
+            </div>
           </article>
         ))}
         {waitingFor && (
@@ -103,11 +149,14 @@ export default function AskPage({ turns, setTurns }) {
       </div>
       <form
         onSubmit={(e) => { e.preventDefault(); if (message.trim() && !waitingFor) ask(message.trim()); }}
-        className="sticky bottom-16 -mx-4 mt-5 -mb-5 flex gap-2 border-t border-line bg-page px-4 py-3 md:bottom-0"
+        className="sticky bottom-16 -mx-4 mt-5 -mb-5 space-y-2 border-t border-line bg-page px-4 py-3 md:bottom-0"
       >
+        <VoiceInput value={message} onText={setMessage} disabled={Boolean(waitingFor)} />
+        <div className="flex gap-2">
         <input aria-label="Your question" className={inputStyle} value={message} maxLength={500}
           onChange={(e) => setMessage(e.target.value)} placeholder="Hindi, Hinglish or English" />
         <Button type="submit" disabled={Boolean(waitingFor) || !message.trim()}>Ask</Button>
+        </div>
       </form>
     </div>
   );

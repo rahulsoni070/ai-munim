@@ -12,11 +12,14 @@ Recording is slow at a busy counter, udhaar gets forgotten, and simple questions
 
 ## What it does
 
-1. **Quick sale:** type a sale in Hinglish, check the bill, save it.
+1. **Quick sale:** speak or type a sale in Hindi, Hinglish or English, check the bill, save it.
 2. **Udhaar register:** who owes how much, payments, and a WhatsApp reminder link.
 3. **Ask Munim:** "is hafte sabse zyada kya bika?" gets an exact answer from the shop's own data.
 4. **GST rates:** answers come from the official notification, with the page number.
 5. **Approve first:** the AI can prepare a bill, a payment or a stock change. Nothing is saved until the owner taps Approve.
+
+**Voice:** the mic only fills the text box. The owner reads the words and taps the button, exactly as with typing.
+Answers can also be read aloud. It uses the browser's own speech features, so it works in Chrome and Safari and needs no key.
 
 ## How it works
 
@@ -91,7 +94,7 @@ The evals measure the model.
 
 | Eval | Engine | Score |
 | --- | --- | --- |
-| 30 typed sales | simple rules, no AI (31 Dec 2026) | 19 of 30 (63%) |
+| 30 typed sales | simple rules, no AI (31 Dec 2026) | 23 of 30 (77%) |
 | 30 typed sales | a real AI model | not run yet |
 | 20 agent questions | a real AI model | not run yet |
 
@@ -102,6 +105,8 @@ The evals measure the model.
 - In v2, names and amounts from the results go to the AI model. Phone numbers never do.
 - The checker proves that a number is real, not that it answers the right question. That is why the table is always shown.
 - GST: tobacco and pan masala are left out, because their rates changed after our two documents.
+- Voice depends on the browser: Chrome and Safari yes, Firefox no. Chrome normally sends the sound to Google to turn it into words.
+  This app never receives or stores the sound. Voice has been tested with a pretend microphone, not yet with many real voices.
 - Speed limits are counted in one server's memory. It needs internet.
 
 ## Docs

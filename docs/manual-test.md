@@ -1,6 +1,6 @@
 # Manual test: click and check
 
-Do this once on your laptop, and once more on the live link. It takes about 20 minutes.
+Do this once on your laptop, and once more on the live link. It takes about 25 minutes.
 First run the seed, so the demo shop is fresh: `python db/seeds/seed.py`
 
 Demo login: `demo@aimunim.example` / `demo-dukaan`
@@ -42,6 +42,26 @@ Demo login: `demo@aimunim.example` / `demo-dukaan`
 | 16 | Staff → add a helper. Log out, log in as the helper | Only Sale, Udhaar and Items. No Home, no Ask |
 | 17 | As the helper, save an udhaar bill of ₹6000 (fill by hand) | "Udhaar above ₹5000 needs the owner." |
 | 18 | Log out → Create your shop (a new email) | "Namaste! Your register is ready" and three first steps. No Ramesh, no Maggi |
+
+## V. Voice (5 minutes)
+
+Use **Chrome** on your laptop at `http://localhost:5173`, or the live `https` link on your phone.
+On a phone, `http://192.168...` will not work: the browser blocks the mic there.
+
+| # | Do this | You should see |
+| --- | --- | --- |
+| V1 | Sale → **Speak** → Allow the microphone. Say: "Ramesh ko do Maggi atthais udhaar" | The words appear in the box, like `ramesh ko 2 maggi 28 udhaar` |
+| V2 | Wait. Do not tap anything | Nothing else happens. No bill, nothing saved |
+| V3 | Fix a wrong word by typing, then tap **Make bill** | Maggi, 2, ₹28, Udhaar, Ramesh. Save it only if you want to |
+| V4 | Tap **Speak** again and say "ek Parle G das" | It is added after a comma. The old words stay |
+| V5 | Change the language to **English**. Say "two Maggi twenty eight, Ramesh udhaar" | English letters. If "udhaar" is heard wrongly, use Hindi / Hinglish |
+| V6 | Ask → **Speak**: "Is hafte sabse zyada kya bika" → tap **Ask** | The table. Tap **Listen** and you hear the answer |
+| V7 | Turn on **Read answers aloud**. Say "Ramesh ne sau rupaye diye" → tap **Ask** | You hear it. The card waits for your Approve |
+| V8 | Tap **Speak** and stay silent | "I did not hear anything…" |
+| V9 | Block the mic for this site (icon left of the address), then tap **Speak** | "The microphone is blocked…", and typing still works |
+| V10 | Open the page in Firefox | "To speak instead of typing, open this page in Chrome or Safari." |
+
+On a Mac or iPhone with Safari, turn on Siri or Dictation first.
 
 ## E. Only with the AI key
 

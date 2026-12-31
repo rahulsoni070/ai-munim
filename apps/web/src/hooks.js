@@ -19,3 +19,12 @@ export function useLoad(path) {
 
 // Is a real AI model connected, or only the simple rules?
 export const useEngine = () => useLoad('/ai/engine').data;
+
+// Like useState, but the choice is still there next time. Only for small choices, never for shop data.
+export function useSaved(name, first) {
+  const [value, setValue] = useState(() => localStorage.getItem(name) ?? first);
+  return [value, (next) => {
+    localStorage.setItem(name, next);
+    setValue(next);
+  }];
+}

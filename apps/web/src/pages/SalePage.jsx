@@ -5,6 +5,7 @@ import { post } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import BillTable, { emptyLine, lineFromDraft, lineToItem } from '../components/BillTable.jsx';
 import EngineNote from '../components/EngineNote.jsx';
+import VoiceInput from '../components/VoiceInput.jsx';
 import { Button, Card, Empty, ErrorNote, Field, inputStyle, Loading, PageTitle } from '../components/ui.jsx';
 import { formatDayTime } from '../format.js';
 import { useLoad } from '../hooks.js';
@@ -91,11 +92,12 @@ export default function SalePage() {
           <Card>
             <form onSubmit={readText}>
               <label htmlFor="sale-text" className="text-lg font-semibold">What did you sell?</label>
-              <p className="text-ink-soft">Type it the way you say it. Prices are optional for items in your list.</p>
+              <p className="text-ink-soft">Speak or type it your way. Prices are optional for items in your list.</p>
               <textarea id="sale-text" rows={2} maxLength={500} value={text} onChange={(e) => setText(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.form.requestSubmit(); } }}
                 className={`${inputStyle} mt-2 resize-none text-lg`} placeholder="2 maggi 28, ek parle g 10, Ramesh udhaar" />
-              <div className="mt-2 flex gap-2">
+              <VoiceInput value={text} onText={setText} separator=", " disabled={busy} />
+              <div className="mt-3 flex gap-2">
                 <Button type="submit" className="flex-1 md:flex-none md:px-8" disabled={busy || !text.trim()}>{busy && !bill ? 'Reading…' : 'Make bill'}</Button>
                 {!bill && <Button kind="plain" className="flex-1 md:flex-none" onClick={() => startBill(null)}>Fill by hand</Button>}
               </div>

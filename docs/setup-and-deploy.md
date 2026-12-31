@@ -59,6 +59,7 @@ Now do [the manual test](manual-test.md), then `npm run eval:sales`. Put the rea
    `LLM_MODEL`, `LLM_REASONING_EFFORT`, `LLM_FALLBACK_MODEL`, `EMBED_MODEL`, the same as in your `.env`.
    **Not** `PORT`: Render sets that.
 5. Deploy. Open `https://your-app.onrender.com/api/health`. You should see `{"ok":true}`.
+   The live link is `https`, so the mic works on your phone too.
 
 A free Render app sleeps when nobody uses it, and the first visit is then slow. Open it a few minutes before you show it.
 
