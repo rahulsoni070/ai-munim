@@ -39,7 +39,7 @@ export async function answerGst(user, question) {
     if (!matching.length) return { type: 'text', text: NOT_FOUND };
     return {
       type: 'gst',
-      text: 'Closest entries in the GST list. No AI model is connected, so please check which one fits your item.',
+      text: 'Closest entries in the GST list. No AI is connected, so please check which one fits.',
       entries: matching.map(toCard),
     };
   }

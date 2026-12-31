@@ -122,6 +122,11 @@ export function planByRules(message) {
   const m = message.toLowerCase();
   const number = Number(m.match(/\d+(\.\d+)?/)?.[0]) || null;
 
+  // There is no tool that deletes, so say it clearly.
+  if (/\b(delete|remove|erase|hatao|hata do|mita do|mitao)\b/.test(m)) {
+    return { steps: [], reply: 'I can never delete anything from your register. To undo a wrong bill, open Sale and tap Cancel sale.' };
+  }
+
   if (/\b(remind|reminder|reminders|yaad)\b/.test(m)) {
     const everyone = /\b(everyone|all|sab|sabko|sabhi)\b/.test(m) || number;
     const who = m.replace(/\b(remind|reminder|reminders|send|bhejo|bhej|do|ko|about|udhaar|to|ka|please|yaad|dilao)\b/g, ' ').trim();

@@ -96,5 +96,5 @@ export async function runPlan(user, plan, said) {
 export async function approvalCard(user, writes) {
   const steps = writes.map(({ tool, args }) => ({ tool, args }));
   const id = await withShop(user.shopId, (db) => savePendingAction(db, user, steps));
-  return { type: 'approval', id, text: 'Please check, then approve:', lines: writes.map((w) => w.summary) };
+  return { type: 'approval', id, text: 'Please check, then approve', lines: writes.map((w) => w.summary), changes: writes.map((w) => w.show) };
 }
