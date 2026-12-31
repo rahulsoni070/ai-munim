@@ -25,13 +25,13 @@ export default function BillTable({ lines, onChange }) {
 
   return (
     <div>
-      <div className="grid grid-cols-[1fr_4rem_5.5rem_2.75rem] gap-2 text-sm font-medium text-ink-soft" aria-hidden="true">
-        <span>Item</span><span>Qty</span><span>Rupees</span><span />
+      <div className="grid grid-cols-[1fr_3.5rem_5rem_2rem] gap-2 text-sm font-medium text-ink-soft" aria-hidden="true">
+        <span>Item</span><span>Qty</span><span className="text-right">Rupees</span><span />
       </div>
       <ul className="mt-1 space-y-2">
         {lines.map((line, index) => (
           <li key={line.key}>
-            <div className="grid grid-cols-[1fr_4rem_5.5rem_2.75rem] gap-2">
+            <div className="grid grid-cols-[1fr_3.5rem_5rem_2rem] gap-2">
               <input aria-label={`Item ${index + 1} name`} className={inputStyle} value={line.name}
                 onChange={(e) => change(line.key, 'name', e.target.value)} />
               <input aria-label={`Item ${index + 1} quantity`} inputMode="decimal" className={`${inputStyle} num`} value={line.qty}

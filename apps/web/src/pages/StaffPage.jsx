@@ -26,7 +26,7 @@ export default function StaffPage() {
   return (
     <>
       <PageTitle title="Staff" />
-      <div className="space-y-4">
+      <div className="grid items-start gap-4 lg:grid-cols-2">
         <Card>
           <h2 className="text-lg font-bold">Add a helper</h2>
           <p className="mb-3 text-ink-soft">They can save sales and payments. They can't see Home or Ask, cancel a sale, or change prices.</p>
@@ -45,7 +45,7 @@ export default function StaffPage() {
             {data?.staff.map((person) => (
               <li key={person.id} className="flex justify-between gap-3 py-2">
                 <span className="min-w-0"><span className="block font-semibold">{person.name}</span><span className="block truncate text-sm text-ink-soft">{person.email}</span></span>
-                <span>{person.role}</span>
+                <span className="shrink-0 capitalize text-ink-soft">{person.role}</span>
               </li>
             ))}
           </ul>

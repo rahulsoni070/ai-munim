@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import { formatRupees, saleSchema } from '@ai-munim/shared';
 import { post } from '../api.js';
 import { useAuth } from '../auth.jsx';
@@ -16,11 +17,18 @@ export default function SalePage() {
   const [bill, setBill] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const [saved, setSaved] = useState(null);
+  const [saved, setSaved] = useState(null); // { totalPaise, udhaarOf }
+  const billCard = useRef(null);
   const recent = useLoad('/sales');
   const udhaar = useLoad('/udhaar');
 
+  // On a phone the bill opens below the keyboard, so bring it into view.
+  useEffect(() => {
+    if (bill?.requestId) billCard.current?.scrollIntoView({ block: 'start' });
+  }, [bill?.requestId]);
+
   function startBill(draft) {
+    setSaved(null);
     setBill({
       requestId: crypto.randomUUID(), // stays the same if the user taps Save twice
       lines: draft ? draft.items.map(lineFromDraft) : [emptyLine()],
@@ -43,7 +51,6 @@ export default function SalePage() {
 
   const readText = (event) => {
     event.preventDefault();
-    setSaved(null);
     return run(async () => {
       const { draft } = await post('/ai/parse-sale', { text });
       if (!draft.items.length) throw new Error('No item found in that line. Try “2 maggi 28”, or fill the bill by hand.');
@@ -64,11 +71,12 @@ export default function SalePage() {
       const check = saleSchema.safeParse(sale);
       if (!check.success) throw new Error(check.error.issues[0].message);
       const { sale: result } = await post('/sales', check.data);
-      setSaved(result.totalPaise);
+      setSaved({ totalPaise: result.totalPaise, udhaarOf: sale.paymentMode === 'udhaar' ? sale.customerName : null });
       setBill(null);
       setText('');
+      window.scrollTo({ top: 0 }); // the green note is at the top
       recent.reload();
-      udhaar.reload();
+      udhaar.reload(); // the green note reads the new balance from here
     });
 
   const total = bill?.lines.reduce((sum, line) => sum + (lineToItem(line).amountPaise ?? 0), 0);
@@ -77,28 +85,28 @@ export default function SalePage() {
     <>
       <PageTitle title="New sale" />
       <EngineNote />
-      <div className="space-y-4">
-        <Card>
-          <form onSubmit={readText}>
-            <label htmlFor="sale-text" className="font-medium">Type the sale the way you say it</label>
-            <textarea id="sale-text" rows={2} maxLength={500} value={text} onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.form.requestSubmit(); } }}
-              className={`${inputStyle} mt-1 text-lg`} placeholder="2 maggi 28, ek parle g 10, Ramesh udhaar" />
-            <div className="mt-2 flex flex-wrap gap-2">
-              <Button type="submit" disabled={busy || !text.trim()}>{busy && !bill ? 'Reading…' : 'Make bill'}</Button>
-              {!bill && <Button kind="plain" onClick={() => startBill(null)}>Fill by hand</Button>}
-            </div>
-          </form>
-        </Card>
+      <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
+        <div className="space-y-4">
+          {saved && <SavedNote saved={saved} customers={udhaar.data?.customers} />}
+          <Card>
+            <form onSubmit={readText}>
+              <label htmlFor="sale-text" className="text-lg font-semibold">What did you sell?</label>
+              <p className="text-ink-soft">Type it the way you say it. Prices are optional for items in your list.</p>
+              <textarea id="sale-text" rows={2} maxLength={500} value={text} onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.form.requestSubmit(); } }}
+                className={`${inputStyle} mt-2 resize-none text-lg`} placeholder="2 maggi 28, ek parle g 10, Ramesh udhaar" />
+              <div className="mt-2 flex gap-2">
+                <Button type="submit" className="flex-1 md:flex-none md:px-8" disabled={busy || !text.trim()}>{busy && !bill ? 'Reading…' : 'Make bill'}</Button>
+                {!bill && <Button kind="plain" className="flex-1 md:flex-none" onClick={() => startBill(null)}>Fill by hand</Button>}
+              </div>
+            </form>
+          </Card>
 
-        {saved !== null && (
-          <p role="status" className="rounded-lg bg-paid-soft px-3 py-2 font-medium text-paid">Saved. Bill total {formatRupees(saved)}.</p>
-        )}
-        {!bill && <ErrorNote error={error} />}
+          {!bill && <ErrorNote error={error} />}
 
         {bill && (
           <Card>
-            <h2 className="mb-3 text-lg font-bold">Check the bill</h2>
+            <h2 ref={billCard} className="mb-3 scroll-mt-6 text-lg font-bold md:scroll-mt-24">Check the bill</h2>
             <BillTable lines={bill.lines} onChange={(lines) => setBill({ ...bill, lines })} />
 
             <fieldset className="mt-3">
@@ -131,12 +139,31 @@ export default function SalePage() {
             </div>
           </Card>
         )}
+        </div>
 
         <RecentSales recent={recent} onChange={udhaar.reload} />
       </div>
     </>
   );
 }
+
+// "Saved. ₹38 added to Ramesh's udhaar. Baaki ₹525"
+function SavedNote({ saved, customers }) {
+  const customer = customers?.find((c) => c.name.toLowerCase() === saved.udhaarOf?.toLowerCase());
+  return (
+    <div role="status" className="rounded-xl bg-paid-soft px-4 py-3 text-paid">
+      <p className="text-lg font-semibold">✓ Saved. Bill total {formatRupees(saved.totalPaise)}.</p>
+      {customer && (
+        <p>
+          {customer.name} now owes <strong className="num">{formatRupees(customer.balancePaise)}</strong>.{' '}
+          <Link to={`/udhaar/${customer.id}`} className="font-semibold underline underline-offset-2">Open udhaar</Link>
+        </p>
+      )}
+    </div>
+  );
+}
+
+const MODE_NAME = Object.fromEntries(MODES);
 
 function RecentSales({ recent, onChange }) {
   const { isOwner } = useAuth();
@@ -163,15 +190,15 @@ function RecentSales({ recent, onChange }) {
       {recent.data?.sales.length === 0 && <Empty>No sales yet. Your first one will show here.</Empty>}
       <ul className="divide-y divide-line">
         {recent.data?.sales.map((sale) => (
-          <li key={sale.id} className={`flex items-start justify-between gap-3 py-3 ${sale.cancelledAt ? 'text-ink-soft line-through' : ''}`}>
+          <li key={sale.id} className={`flex items-start justify-between gap-3 py-3 ${sale.cancelledAt ? 'text-ink-soft' : ''}`}>
             <div className="min-w-0">
-              <p className="break-words">{sale.items}</p>
+              <p className={`break-words ${sale.cancelledAt ? 'line-through' : ''}`}>{sale.items}</p>
               <p className="text-sm text-ink-soft">
-                {formatDayTime(sale.soldAt)} · {sale.paymentMode === 'upi' ? 'UPI' : sale.paymentMode}{sale.customer && ` · ${sale.customer}`}
+                {formatDayTime(sale.soldAt)}, {MODE_NAME[sale.paymentMode]}{sale.customer && `, ${sale.customer}`}{sale.cancelledAt && ', cancelled'}
               </p>
             </div>
             <div className="shrink-0 text-right">
-              <p className="num font-semibold">{formatRupees(sale.totalPaise)}</p>
+              <p className={`num font-semibold ${sale.cancelledAt ? 'line-through' : ''}`}>{formatRupees(sale.totalPaise)}</p>
               {isOwner && !sale.cancelledAt && (asking === sale.id ? (
                 <span className="flex gap-2 text-sm">
                   <button type="button" className="min-h-8 font-semibold text-bahi" onClick={() => cancel(sale.id)}>Yes, cancel it</button>

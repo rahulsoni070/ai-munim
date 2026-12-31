@@ -1,32 +1,34 @@
 import { Link } from 'react-router';
 import { formatRupees } from '@ai-munim/shared';
-import { Card, Empty, ErrorNote, Loading, PageTitle } from '../components/ui.jsx';
+import { Card, Empty, ErrorNote, LinkButton, Loading, PageTitle } from '../components/ui.jsx';
 import { useLoad } from '../hooks.js';
 
 export default function HomePage() {
   const { data, error } = useLoad('/dashboard');
   if (!data) return error ? <ErrorNote error={error} /> : <Loading />;
 
+  const isNew = data.days.every((d) => d.salesPaise === 0) && data.udhaarTotalPaise === 0;
+  if (isNew) return <Welcome />;
+
   return (
     <>
       <PageTitle title="Today">
-        <Link to="/sale" className="inline-flex min-h-11 items-center rounded-lg bg-bahi px-4 font-semibold text-white hover:bg-bahi-dark">New sale</Link>
+        <LinkButton to="/sale">New sale</LinkButton>
       </PageTitle>
       <div className="grid gap-4 md:grid-cols-2">
-        <Card className="md:col-span-2">
-          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-            <div>
-              <p className="text-ink-soft">Sales today</p>
-              <p className="num text-4xl font-bold">{formatRupees(data.today.salesPaise)}</p>
-              <p className="text-sm text-ink-soft">
-                {data.today.bills} {data.today.bills === 1 ? 'bill' : 'bills'}, {formatRupees(data.today.udhaarPaise)} of it on udhaar
-              </p>
-            </div>
-            <Link to="/udhaar" className="hover:underline">
-              <p className="text-ink-soft">Total udhaar baaki</p>
-              <p className="num text-2xl font-bold text-bahi">{formatRupees(data.udhaarTotalPaise)}</p>
-            </Link>
+        <Card className="grid grid-cols-2 divide-x divide-line md:col-span-2">
+          <div className="pr-4">
+            <p className="text-ink-soft">Sales today</p>
+            <p className="num text-3xl font-bold md:text-4xl">{formatRupees(data.today.salesPaise)}</p>
+            <p className="text-sm text-ink-soft">
+              {data.today.bills} {data.today.bills === 1 ? 'bill' : 'bills'}, {formatRupees(data.today.udhaarPaise)} on udhaar
+            </p>
           </div>
+          <Link to="/udhaar" className="group pl-4">
+            <p className="text-ink-soft">Total udhaar baaki</p>
+            <p className="num text-3xl font-bold text-bahi md:text-4xl">{formatRupees(data.udhaarTotalPaise)}</p>
+            <p className="text-sm text-bahi underline-offset-2 group-hover:underline">See who owes you</p>
+          </Link>
         </Card>
 
         <Card>
@@ -41,7 +43,7 @@ export default function HomePage() {
             {data.topItems.map((item) => (
               <li key={item.name} className="flex justify-between gap-3 py-2">
                 <span className="truncate">{item.name}</span>
-                <span className="num shrink-0"><span className="text-ink-soft">{item.qty} sold · </span><strong>{formatRupees(item.salesPaise)}</strong></span>
+                <span className="num shrink-0"><strong>{item.qty} sold</strong><span className="inline-block w-20 text-right text-ink-soft">{formatRupees(item.salesPaise)}</span></span>
               </li>
             ))}
           </ol>
@@ -49,7 +51,7 @@ export default function HomePage() {
 
         <Card className="md:col-span-2">
           <h2 className="text-lg font-bold">Running low</h2>
-          {data.lowStock.length === 0 && <Empty>Nothing is running low. Add stock counts in Items to track this.</Empty>}
+          {data.lowStock.length === 0 && <Empty>Nothing is running low. To track this, add stock counts in Items.</Empty>}
           <ul className="mt-2 flex flex-wrap gap-2">
             {data.lowStock.map((p) => (
               <li key={p.id} className="rounded-full border border-line px-3 py-1">{p.name} <strong className="num text-bahi">{p.stockQty} left</strong></li>
@@ -57,6 +59,30 @@ export default function HomePage() {
           </ul>
         </Card>
       </div>
+    </>
+  );
+}
+
+// A brand-new shop: show what to do first, not a page of zeros.
+function Welcome() {
+  const steps = [
+    { text: 'Save your first sale. Type it the way you speak.', to: '/sale', button: 'New sale' },
+    { text: 'Add your items with price and stock. Then you can type only names.', to: '/items', button: 'Add items' },
+    { text: 'Working with a helper? Give them their own login.', to: '/staff', button: 'Add a helper' },
+  ];
+  return (
+    <>
+      <PageTitle title="Namaste! Your register is ready" />
+      <ol className="space-y-3">
+        {steps.map((step, index) => (
+          <li key={step.to}>
+            <Card className="flex flex-wrap items-center justify-between gap-3">
+              <p className="min-w-0 flex-1 basis-56 text-lg">{step.text}</p>
+              <LinkButton kind={index === 0 ? 'main' : 'plain'} to={step.to}>{step.button}</LinkButton>
+            </Card>
+          </li>
+        ))}
+      </ol>
     </>
   );
 }

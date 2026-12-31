@@ -72,7 +72,7 @@ A free Render app sleeps when nobody uses it, and the first visit is then slow. 
    cd services/ai
    uvicorn app.main:app --reload --port 8000
    ```
-3. Restart `npm run dev:api`. On the Ask page you now see "Steps: …" under each answer.
+3. Restart `npm run dev:api`. On the Ask page you now see "What I did: …" under each answer.
 4. Langfuse (optional): make a free project at https://cloud.langfuse.com, put the two keys in `.env`, restart Python.
 5. Give the agent marks. It takes about 6 minutes, because it waits between questions for the free limit:
    ```bash
