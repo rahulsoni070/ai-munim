@@ -15,7 +15,7 @@ export function parseSaleByRules(text) {
   const result = { items: [], customer: null, payment: 'cash' };
   const clean = text.toLowerCase().replace(/₹|\brs\.?/g, ' ').replace(/(\d)\s*x\s+/g, '$1 ');
 
-  for (const part of clean.split(/,|\+|\n|;|\baur\b|\band\b/)) {
+  for (const part of clean.split(/,|\+|\n|;|\baur\b|\band\b/).flatMap(cutSpoken)) {
     let rest = part.trim();
     if (!rest) continue;
 
@@ -44,6 +44,35 @@ export function parseSaleByRules(text) {
     }
   }
   return result;
+}
+
+// Nobody says "comma". So a spoken line is cut before each new quantity, and after each price:
+//   "2 maggi 28 ek parle g 10 ramesh udhaar" -> ["2 maggi 28", "ek parle g 10", "ramesh udhaar"]
+function cutSpoken(text) {
+  const words = text.trim().split(/\s+/);
+  let hasName = false; // did we already read an item name in this piece?
+  let priced = false; // ...and a price after it?
+  return words
+    .map((word, i) => {
+      const next = words[i + 1];
+      const isNumber = toNumber(word) !== null;
+      const isUnit = UNITS.test(word);
+      // A number followed by a name is a quantity. A number followed by a number, a unit or nothing is a price.
+      const startsItem = isNumber && next !== undefined && toNumber(next) === null && !/^(rs|rupees|rupaye|ka|ki|ke)$/.test(next) && !isPerson(words, i + 1);
+      const cut = hasName && ((isNumber && startsItem) || (priced && !isUnit));
+      if (cut) [hasName, priced] = [false, false];
+      if (isNumber && hasName) priced = true;
+      if (!isNumber && !isUnit) hasName = !/^(ko|ne)$/.test(word); // "ramesh ko 2 maggi": the item starts after "ko"
+      return (cut ? ',' : ' ') + word;
+    })
+    .join('')
+    .split(',');
+}
+
+// Is this the end of the line, like "ramesh udhaar" or "cash"? Then the number before it was a price.
+function isPerson(words, i) {
+  const rest = words.slice(i).join(' ');
+  return !/\d/.test(rest) && [UDHAAR, UPI, CASH].some((mode) => mode.test(rest)) && words.slice(i).every((w) => NUMBER_WORDS[w] === undefined);
 }
 
 // "2 maggi 28" -> { qty: 2, name: "maggi", amount: 28 }

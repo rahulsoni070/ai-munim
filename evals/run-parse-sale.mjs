@@ -9,6 +9,7 @@ process.env.JWT_SECRET ||= 'not-used-in-evals-not-used-in-evals';
 
 const { engineName, hasModel } = await import('../apps/api/src/ai/llm.js');
 const { readSaleText, toDraft } = await import('../apps/api/src/ai/parseSale.js');
+const { toHinglish } = await import('../packages/shared/src/index.js');
 const { normalise } = await import('../apps/api/src/lib/text.js');
 
 const here = new URL('./', import.meta.url);
@@ -25,11 +26,12 @@ const shape = (items, customer, payment) =>
 
 const results = [];
 for (const line of set.lines) {
+  const text = toHinglish(line.text); // the API does this too
   const started = Date.now();
   let got;
   try {
-    const parsed = await readSaleText({}, line.text, set.products);
-    const draft = toDraft(parsed, { text: line.text, products: set.products, customers });
+    const parsed = await readSaleText({}, text, set.products);
+    const draft = toDraft(parsed, { text, products: set.products, customers });
     const items = draft.items.map((i) => ({ ...i, rupees: i.amountPaise === null ? null : i.amountPaise / 100 }));
     got = shape(items, draft.customerName, draft.paymentMode);
   } catch (error) {

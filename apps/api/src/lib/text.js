@@ -27,6 +27,10 @@ export function findByName(name, list) {
   const exact = list.find((x) => normalise(x.name) === wanted);
   if (exact) return exact;
 
+  // "Dipak" and "Deepak", "ata" and "Atta": the same sound, written in two ways.
+  const alike = list.filter((x) => soundOf(x.name) === soundOf(name));
+  if (alike.length === 1) return alike[0];
+
   // "maggi" fits "Maggi Noodles 70g", but only if exactly ONE name fits.
   const words = wanted.split(' ');
   const containing = list.filter((x) => {
@@ -45,6 +49,10 @@ export function findByName(name, list) {
   if (!close.length || close[1]?.distance === close[0].distance) return null;
   return close[0].x;
 }
+
+// deepak -> dipak, atta -> ata, poonam -> punam
+const soundOf = (name) =>
+  normalise(name).replace(/ee/g, 'i').replace(/oo/g, 'u').replace(/ph/g, 'f').replace(/w/g, 'v').replace(/(.)\1+/g, '$1');
 
 // How many letters must change to turn a into b? (Levenshtein distance)
 function editDistance(a, b) {

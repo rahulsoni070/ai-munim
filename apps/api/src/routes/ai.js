@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { toHinglish } from '@ai-munim/shared';
 import { usesAiService } from '../ai/aiService.js';
 import { engineName, hasModel } from '../ai/llm.js';
 import { parseSale } from '../ai/parseSale.js';
@@ -9,6 +10,7 @@ import { requireOwner } from '../middleware/auth.js';
 import { aiLimit } from '../middleware/rateLimit.js';
 import { approveAction, cancelAction } from '../services/actionService.js';
 
+// Hindi letters (typed or spoken) become Hinglish first, so "रमेश" finds the customer "Ramesh".
 const textSchema = z.object({ text: z.string().trim().min(1, 'Type something first').max(500) });
 const chatSchema = z.object({
   message: z.string().trim().min(1, 'Type a question first').max(500),
@@ -37,12 +39,12 @@ export function createAiRouter() {
 
   router.post('/parse-sale', async (req, res) => {
     const { text } = textSchema.parse(req.body);
-    res.json({ draft: await parseSale(req.user, text) });
+    res.json({ draft: await parseSale(req.user, toHinglish(text)) });
   });
 
   router.post('/chat', requireOwner, async (req, res) => {
     const { message, history } = chatSchema.parse(req.body);
-    res.json(await chat(req.user, message, history));
+    res.json(await chat(req.user, toHinglish(message), history));
   });
 
   return router;

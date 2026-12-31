@@ -112,7 +112,7 @@ export function toDraft(parsed, { text, products, customers }) {
   const known = parsed.customer ? findByName(parsed.customer, customers) : null;
   return {
     items,
-    customerName: known?.name ?? parsed.customer,
+    customerName: known?.name ?? (parsed.customer && tidy(parsed.customer)),
     isNewCustomer: Boolean(parsed.customer && !known),
     paymentMode: parsed.payment,
   };
