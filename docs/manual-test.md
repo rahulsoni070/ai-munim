@@ -10,7 +10,7 @@ Demo login: `demo@aimunim.example` / `demo-dukaan`
 | # | Do this | You should see |
 | --- | --- | --- |
 | 1 | Open the app. Log in with a wrong password | "Wrong email or password." |
-| 2 | Log in with the demo login | The Home page of "Demo Kirana Store" |
+| 2 | Tap **Use demo login**, then **Log in** | The Home page of "Demo Kirana Store" |
 | 2b | Tap a bar in "Last 7 days", then Previous and Next | The list under it shows that day's items. The total is the same as the bar |
 | 3 | Refresh the browser page | You are still logged in |
 

@@ -4,8 +4,14 @@ import { loginSchema, signupSchema } from '@ai-munim/shared';
 import { useAuth } from '../auth.jsx';
 import { Button, ErrorNote, Field } from '../components/ui.jsx';
 
+// The made-up shop from db/seeds/seed.py. These two values are public on purpose. Never put a real login here.
+const DEMO = { email: 'demo@aimunim.example', password: 'demo-dukaan' };
+function fillDemo(form) {
+  for (const [name, value] of Object.entries(DEMO)) form.elements[name].value = value;
+}
+
 // Login and signup are the same form with different fields.
-function AuthForm({ title, button, busyText, schema, fields, onSubmit, footer }) {
+function AuthForm({ title, button, busyText, schema, fields, onSubmit, footer, demo }) {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -39,6 +45,7 @@ function AuthForm({ title, button, busyText, schema, fields, onSubmit, footer })
         {fields.map((field) => <Field key={field.name} {...field} />)}
         <ErrorNote error={error} />
         <Button type="submit" className="w-full" disabled={busy}>{busy ? busyText : button}</Button>
+        {demo && <Button kind="plain" className="w-full" disabled={busy} onClick={(e) => { fillDemo(e.currentTarget.form); setError(null); }}>Use demo login</Button>}
         <p className="text-center text-ink-soft">{footer}</p>
       </form>
     </div>
@@ -54,6 +61,7 @@ export function LoginPage() {
       title="Log in"
       button="Log in"
       busyText="Logging in…"
+      demo
       schema={loginSchema}
       onSubmit={login}
       fields={[
