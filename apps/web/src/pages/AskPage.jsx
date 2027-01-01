@@ -130,7 +130,7 @@ export default function AskPage({ turns, setTurns }) {
             {turn.cards.map((card, c) => <AnswerCard key={c} card={card} onDecide={(decision) => decide(t, c, decision)} />)}
             <div className="flex flex-wrap items-center gap-x-3 px-1 text-sm text-ink-soft">
               {canSpeak && (
-                <button type="button" className="inline-flex min-h-11 items-center gap-1.5 font-medium text-bahi" onClick={() => read(turn, t)}>
+                <button type="button" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 font-medium text-bahi transition-colors hover:bg-bahi-soft" onClick={() => read(turn, t)}>
                   <Icon name={speaking === t ? 'stop' : 'speaker'} className="h-5 w-5" />{speaking === t ? 'Stop' : 'Listen'}
                 </button>
               )}

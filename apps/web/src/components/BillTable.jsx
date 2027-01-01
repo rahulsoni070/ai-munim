@@ -47,7 +47,7 @@ export default function BillTable({ lines, onChange }) {
           </li>
         ))}
       </ul>
-      <button type="button" onClick={() => onChange([...lines, emptyLine(each)])} className="mt-2 min-h-11 font-semibold text-bahi">
+      <button type="button" onClick={() => onChange([...lines, emptyLine(each)])} className="mt-2 -ml-2 min-h-11 rounded-lg px-2 font-semibold text-bahi transition-colors hover:bg-bahi-soft">
         + Add item
       </button>
     </div>

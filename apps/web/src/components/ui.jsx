@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 export function Button({ kind = 'main', className = '', ...props }) {
   const kinds = {
     main: 'bg-bahi text-white hover:bg-bahi-dark',
-    plain: 'border border-line bg-white text-ink hover:border-ink-soft',
+    plain: 'border border-line bg-white text-ink hover:border-ink-soft hover:bg-page',
     paid: 'bg-paid text-white hover:brightness-90',
   };
   return (
@@ -70,7 +70,8 @@ export function Empty({ children }) {
 export function LinkButton({ kind = 'main', className = '', ...props }) {
   const kinds = {
     main: 'bg-bahi text-white hover:bg-bahi-dark',
-    plain: 'border border-line bg-white text-ink hover:border-ink-soft',
+    plain: 'border border-line bg-white text-ink hover:border-ink-soft hover:bg-page',
+    paid: 'border border-paid bg-white text-paid hover:bg-paid-soft',
   };
   return <Link className={`inline-flex min-h-11 items-center justify-center rounded-lg px-4 font-semibold transition-colors ${kinds[kind]} ${className}`} {...props} />;
 }

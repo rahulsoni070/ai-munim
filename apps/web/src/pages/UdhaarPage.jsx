@@ -58,7 +58,7 @@ export function CustomerPage() {
 
   return (
     <>
-      <Link to="/udhaar" className="inline-flex min-h-11 w-fit items-center font-medium text-bahi">← All udhaar</Link>
+      <Link to="/udhaar" className="-ml-2 inline-flex min-h-11 w-fit items-center rounded-lg px-2 font-medium text-bahi transition-colors hover:bg-bahi-soft">← All udhaar</Link>
       <PageTitle title={customer.name}>
         <p className="text-ink-soft">Baaki <strong className="num text-3xl text-bahi">{formatRupees(customer.balancePaise)}</strong></p>
       </PageTitle>
@@ -68,7 +68,7 @@ export function CustomerPage() {
           <Card className="space-y-4">
             <PaymentForm customer={customer} onSaved={reload} />
             {link
-              ? <a href={link} target="_blank" rel="noreferrer" className="flex min-h-11 items-center justify-center rounded-lg border border-paid px-4 font-semibold text-paid hover:bg-paid-soft">Remind on WhatsApp</a>
+              ? <a href={link} target="_blank" rel="noreferrer" className="flex min-h-11 items-center justify-center rounded-lg border border-paid px-4 font-semibold text-paid transition-colors hover:bg-paid-soft">Remind on WhatsApp</a>
               : <PhoneForm id={customer.id} onSaved={reload} />}
           </Card>
         )}

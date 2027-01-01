@@ -46,7 +46,7 @@ export default function ItemsPage() {
                     <span className="flex shrink-0 items-center gap-3">
                       <span className="num font-semibold">{formatRupees(p.pricePaise)}</span>
                       {isOwner && (
-                        <Button kind="plain" className="min-w-20 text-sm" aria-expanded={editing === p.id}
+                        <Button kind="plain" className="min-w-20 text-sm lg:min-h-9 lg:py-1" aria-expanded={editing === p.id}
                           aria-label={`${editing === p.id ? 'Close' : 'Change'} ${p.name}`} onClick={() => setEditing(editing === p.id ? null : p.id)}>
                           {editing === p.id ? 'Close' : 'Change'}
                         </Button>
@@ -93,7 +93,7 @@ function ItemForm({ item, withName, button, onSave, onDone }) {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-2">
+    <form onSubmit={submit} className={`space-y-2 ${item ? 'pt-2 pb-3' : ''}`}>
       <div className="grid grid-cols-2 items-end gap-2">
         {withName && <Field className="col-span-2" label="Name" name="name" />}
         <Field label="Price (rupees)" name="price" inputMode="decimal" defaultValue={item ? paiseToInput(item.pricePaise) : ''} />

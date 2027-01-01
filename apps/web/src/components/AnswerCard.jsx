@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
 import { formatRupees } from '@ai-munim/shared';
 import { post } from '../api.js';
-import { Button, ErrorNote } from './ui.jsx';
+import { Button, ErrorNote, LinkButton } from './ui.jsx';
 
 // The API sends typed cards. Each type has its own small component here.
 // onDecide('approved' or 'cancelled') tells the chat what the owner chose.
@@ -83,11 +82,11 @@ function RemindersCard({ card }) {
   return (
     <ul className="mt-2 divide-y divide-line">
       {card.people.map((person) => (
-        <li key={person.id} className="flex min-h-12 items-center justify-between gap-3 py-1">
+        <li key={person.id} className="flex min-h-12 items-center justify-between gap-3 py-2">
           <span>{person.name} <span className="num text-ink-soft">{formatRupees(person.balancePaise)}</span></span>
           {person.link
-            ? <a href={person.link} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-semibold text-paid underline">Open WhatsApp</a>
-            : <Link to={`/udhaar/${person.id}`} className="inline-flex min-h-11 items-center text-bahi underline">Add number</Link>}
+            ? <a href={person.link} target="_blank" rel="noreferrer" className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-paid px-4 text-sm font-semibold text-paid transition-colors hover:bg-paid-soft">Open WhatsApp</a>
+            : <LinkButton kind="plain" to={`/udhaar/${person.id}`} className="shrink-0 text-sm">Add number</LinkButton>}
         </li>
       ))}
     </ul>

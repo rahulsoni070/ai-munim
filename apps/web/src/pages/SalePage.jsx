@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
 import { billTotal, formatRupees, lineToItem, saleSchema } from '@ai-munim/shared';
 import { post } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import BillTable, { emptyLine, lineFromDraft } from '../components/BillTable.jsx';
 import EngineNote from '../components/EngineNote.jsx';
 import VoiceInput from '../components/VoiceInput.jsx';
-import { Button, Card, Empty, ErrorNote, Field, inputStyle, Loading, PageTitle } from '../components/ui.jsx';
+import { Button, Card, Empty, ErrorNote, Field, inputStyle, LinkButton, Loading, PageTitle } from '../components/ui.jsx';
 import { formatDayTime } from '../format.js';
 import { useLoad } from '../hooks.js';
 
@@ -121,7 +120,7 @@ export default function SalePage() {
               <legend className="text-sm font-medium">Paid by</legend>
               <div className="mt-1 flex gap-2">
                 {MODES.map(([value, label]) => (
-                  <label key={value} className={`flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-lg border font-medium has-focus-visible:outline-2 has-focus-visible:outline-bahi ${bill.paymentMode === value ? 'border-bahi bg-bahi-soft text-bahi' : 'border-line'}`}>
+                  <label key={value} className={`flex min-h-11 flex-1 items-center justify-center rounded-lg border font-medium transition-colors has-focus-visible:outline-2 has-focus-visible:outline-bahi ${bill.paymentMode === value ? 'border-bahi bg-bahi-soft text-bahi' : 'border-line hover:border-ink-soft hover:bg-page'}`}>
                     <input type="radio" name="mode" className="sr-only" checked={bill.paymentMode === value}
                       onChange={() => setBill({ ...bill, paymentMode: value })} />
                     {label}
@@ -162,10 +161,10 @@ function SavedNote({ saved, customers }) {
     <div role="status" className="rounded-xl bg-paid-soft px-4 py-3 text-paid">
       <p className="text-lg font-semibold">✓ Saved. Bill total {formatRupees(saved.totalPaise)}.</p>
       {customer && (
-        <p>
-          {customer.name} now owes <strong className="num">{formatRupees(customer.balancePaise)}</strong>.{' '}
-          <Link to={`/udhaar/${customer.id}`} className="font-semibold underline underline-offset-2">Open udhaar</Link>
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p>{customer.name} now owes <strong className="num">{formatRupees(customer.balancePaise)}</strong>.</p>
+          <LinkButton kind="paid" to={`/udhaar/${customer.id}`} className="text-sm">Open udhaar</LinkButton>
+        </div>
       )}
     </div>
   );
@@ -217,7 +216,7 @@ function RecentSales({ recent, onChange }) {
             <div className="shrink-0 text-right">
               <p className={`num font-semibold ${sale.cancelledAt ? 'line-through' : ''}`}>{formatRupees(sale.totalPaise)}</p>
               {isOwner && !sale.cancelledAt && (
-                <Button kind="plain" className="mt-1 text-sm" aria-label={`Cancel sale: ${sale.items}`}
+                <Button kind="plain" className="mt-1 px-3 text-sm lg:min-h-9 lg:py-1" aria-label={`Cancel sale: ${sale.items}`}
                   onClick={() => { setError(null); setAsking(sale); }}>Cancel sale</Button>
               )}
             </div>
