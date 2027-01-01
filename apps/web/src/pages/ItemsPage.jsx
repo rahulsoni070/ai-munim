@@ -46,9 +46,10 @@ export default function ItemsPage() {
                     <span className="flex shrink-0 items-center gap-3">
                       <span className="num font-semibold">{formatRupees(p.pricePaise)}</span>
                       {isOwner && (
-                        <button type="button" className="min-h-11 text-bahi underline" onClick={() => setEditing(editing === p.id ? null : p.id)}>
+                        <Button kind="plain" className="min-w-20 text-sm" aria-expanded={editing === p.id}
+                          aria-label={`${editing === p.id ? 'Close' : 'Change'} ${p.name}`} onClick={() => setEditing(editing === p.id ? null : p.id)}>
                           {editing === p.id ? 'Close' : 'Change'}
-                        </button>
+                        </Button>
                       )}
                     </span>
                   </div>

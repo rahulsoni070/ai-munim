@@ -16,6 +16,16 @@
   --color-paid-soft: #e8f4ed;
 }
 
+/* The mouse becomes a hand over everything you can click. */
+@layer base {
+  a[href], button, select, summary, label:has(input[type='radio'], input[type='checkbox']), input[type='radio'], input[type='checkbox'] {
+    cursor: pointer;
+  }
+  :is(button, select, input):disabled {
+    cursor: not-allowed;
+  }
+}
+
 body {
   background: var(--color-page);
   color: var(--color-ink);
