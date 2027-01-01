@@ -1,6 +1,7 @@
 // The only file that talks to the Postgres driver.
 import pg from 'pg';
 import { config } from './config.js';
+import { HttpError } from './lib/httpError.js';
 
 // Postgres sends bigint (type 20) as text, because it can be bigger than a JS number.
 // Our counts and paise totals are far below 2^53, so a plain number is safe.
@@ -13,6 +14,8 @@ export const pool = new pg.Pool({
   max: 10,
   idleTimeoutMillis: 30_000,
   connectionTimeoutMillis: 10_000,
+  query_timeout: 15_000, // if the database stops answering, fail instead of waiting forever
+  keepAlive: true,
 });
 
 // Without this, a dropped idle connection would crash the server.
@@ -21,16 +24,21 @@ pool.on('error', (error) => console.error('Idle database connection failed:', er
 // Runs `work` inside a transaction: all of it is saved, or none of it.
 export async function inTransaction(work) {
   const client = await pool.connect();
+  let broken = false;
   try {
     await client.query('BEGIN');
     const result = await work(client);
     await client.query('COMMIT');
     return result;
   } catch (error) {
-    await client.query('ROLLBACK').catch(() => {});
+    if (error.message === 'Query read timeout') {
+      broken = true; // closing the connection also undoes the transaction
+      throw new HttpError(503, 'database_slow', 'The database did not answer. Reload to see what was saved, then try again.');
+    }
+    await client.query('ROLLBACK').catch(() => { broken = true; });
     throw error;
   } finally {
-    client.release();
+    client.release(broken); // true = throw this connection away, do not reuse it
   }
 }
 

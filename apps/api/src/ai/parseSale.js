@@ -6,6 +6,7 @@
 import { z } from 'zod';
 import { toPaise } from '@ai-munim/shared';
 import { withShop } from '../db.js';
+import { HttpError } from '../lib/httpError.js';
 import { findByName, numbersIn } from '../lib/text.js';
 import { listProducts } from '../services/productService.js';
 import { askAiService, usesAiService } from './aiService.js';
@@ -55,21 +56,39 @@ export async function parseSale(user, text) {
   const reply = usesAiService
     ? await askAiService(user, 'parse-sale', { text, products: products.slice(0, 200).map((p) => p.name) })
     : null;
-  const parsed = reply ? parsedSaleSchema.parse(reply.parsed) : await readSaleText(user, text, products);
-  return { ...toDraft(parsed, { text, products, customers }), engine: reply?.engine ?? engineName };
+  let parsed;
+  let engine;
+  let aiFailed = false;
+  try {
+    if (reply) [parsed, engine] = [parsedSaleSchema.parse(reply.parsed), reply.engine];
+    else ({ data: parsed, model: engine } = await readSaleText(user, text, products));
+  } catch (error) {
+    // The counter can't wait. If the AI is slow or down, simple rules read the line, and the screen says so.
+    if (!(error instanceof HttpError) || error.code !== 'ai_unavailable') throw error;
+    parsed = parsedSaleSchema.parse(parseSaleByRules(text));
+    engine = 'rules (the AI did not answer)';
+    aiFailed = true;
+  }
+  return {
+    ...toDraft(parsed, { text, products, customers }),
+    engine,
+    aiFailed,
+  };
 }
 
 // Step 1: understand the words. This is the only part the AI does.
 export async function readSaleText(user, text, products) {
-  if (!hasModel) return parsedSaleSchema.parse(parseSaleByRules(text));
-  const { data } = await askForJson({
+  if (!hasModel) return { data: parsedSaleSchema.parse(parseSaleByRules(text)), model: engineName };
+  const { data, model } = await askForJson({
     user,
     feature: 'parse-sale',
     system: systemPrompt(products.slice(0, 200).map((p) => p.name)),
     messages: [{ role: 'user', content: text }],
     schema: parsedSaleSchema,
+    limitMs: 8_000, // a customer is waiting at the counter
+    fastFirst: true,
   });
-  return data;
+  return { data, model };
 }
 
 // Step 2: plain code decides prices and checks the AI's work.

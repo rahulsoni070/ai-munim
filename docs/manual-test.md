@@ -40,7 +40,8 @@ Demo login: `demo@aimunim.example` / `demo-dukaan`
 | # | Do this | You should see |
 | --- | --- | --- |
 | 16 | Staff → add a helper. Log out, log in as the helper | Only Sale, Udhaar and Items. No Home, no Ask |
-| 17 | As the helper, save an udhaar bill of ₹6000 (fill by hand) | "Udhaar above ₹5000 needs the owner." |
+| 17 | Owner: Sale → Fill by hand → Apple, Qty 5, Price of 1 = 14 | Under the line: 5 × ₹14 = ₹70. Total ₹70, and ₹70 after saving |
+| 17b | As the helper, save an udhaar bill of ₹6000 (fill by hand) | "Udhaar above ₹5000 needs the owner." |
 | 18 | Log out → Create your shop (a new email) | "Namaste! Your register is ready" and three first steps. No Ramesh, no Maggi |
 
 ## V. Voice (5 minutes)

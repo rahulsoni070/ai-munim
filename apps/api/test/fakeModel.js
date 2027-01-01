@@ -11,6 +11,7 @@ export async function startFakeModel() {
     const body = JSON.parse(raw);
     requests.push(body);
     const answer = answers.shift() ?? { status: 500 };
+    if (answer.silent) return; // accepts the call and never answers
     res.setHeader('content-type', 'application/json');
     if (answer.status) {
       res.statusCode = answer.status;

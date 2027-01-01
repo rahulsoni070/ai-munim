@@ -7,7 +7,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 process.env.DATABASE_URL ||= 'postgresql://not-used/eval';
 process.env.JWT_SECRET ||= 'not-used-in-evals-not-used-in-evals';
 
-const { engineName, hasModel } = await import('../apps/api/src/ai/llm.js');
+const { fastEngineName: engineName, hasModel } = await import('../apps/api/src/ai/llm.js');
 const { readSaleText, toDraft } = await import('../apps/api/src/ai/parseSale.js');
 const { toHinglish } = await import('../packages/shared/src/index.js');
 const { normalise } = await import('../apps/api/src/lib/text.js');
@@ -30,7 +30,7 @@ for (const line of set.lines) {
   const started = Date.now();
   let got;
   try {
-    const parsed = await readSaleText({}, text, set.products);
+    const { data: parsed } = await readSaleText({}, text, set.products);
     const draft = toDraft(parsed, { text, products: set.products, customers });
     const items = draft.items.map((i) => ({ ...i, rupees: i.amountPaise === null ? null : i.amountPaise / 100 }));
     got = shape(items, draft.customerName, draft.paymentMode);

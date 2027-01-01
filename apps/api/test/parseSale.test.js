@@ -24,7 +24,7 @@ test('reading a sale gives a draft, saves nothing, and logs the AI call', async 
   assert.equal(res.body.draft.customerName, 'Mohan');
   assert.equal((await ramesh.get('/api/sales')).body.sales.length, 0);
   const { rows } = await app.pool.query('SELECT model, input_tokens, ok FROM llm_calls');
-  assert.deepEqual(rows, [{ model: 'fake-model', input_tokens: 100, ok: true }]);
+  assert.deepEqual(rows, [{ model: 'fake-backup', input_tokens: 100, ok: true }]);
 });
 
 test('a price the AI made up is thrown away', async () => {
@@ -47,18 +47,30 @@ test('a badly shaped answer is sent back once to be fixed', async () => {
   assert.match(model.requests[1].messages.at(-1).content, /not valid/);
 });
 
-test('when the first model is down, the backup model answers', async () => {
+test('when the quick model is down, the other model answers', async () => {
   model.requests.length = 0;
   model.willAnswer({ status: 400 }, sale([{ name: 'Maggi', qty: 1, amount: null }]));
   assert.equal((await parse('1 maggi')).status, 200);
-  assert.deepEqual(model.requests.map((r) => r.model), ['fake-model', 'fake-backup']);
+  assert.deepEqual(model.requests.map((r) => r.model), ['fake-backup', 'fake-model']); // the quick model goes first
 });
 
-test('when every model is down, the user gets a clear message', async () => {
+test('when every model is down, simple rules read the line and the draft says so', async () => {
   model.willAnswer({ status: 400 }, { status: 400 });
-  const res = await parse('1 maggi');
-  assert.equal(res.status, 503);
-  assert.match(res.body.error.message, /by hand/);
+  const res = await parse('2 maggi 28, Ramesh udhaar');
+  assert.equal(res.status, 200);
+  const { draft } = res.body;
+  assert.equal(draft.aiFailed, true);
+  assert.deepEqual(draft.items.map((i) => [i.name, i.qty, i.amountPaise]), [['Maggi', 2, 2800]]);
+  assert.deepEqual([draft.customerName, draft.paymentMode], ['Ramesh', 'udhaar']);
+});
+
+test('a silent AI never holds the counter for more than 8 seconds', async () => {
+  model.willAnswer({ silent: true }, { silent: true });
+  const started = Date.now();
+  const { draft } = (await parse('2 maggi 28, ek parle g 10, Ramesh udhaar')).body;
+  assert.ok(Date.now() - started < 9_500);
+  assert.equal(draft.aiFailed, true);
+  assert.equal(draft.items.reduce((sum, i) => sum + i.amountPaise, 0), 3800);
 });
 
 test('JavaScript makes the same local vectors as Python', async () => {

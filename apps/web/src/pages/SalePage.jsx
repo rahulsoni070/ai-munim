@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { formatRupees, saleSchema } from '@ai-munim/shared';
+import { billTotal, formatRupees, lineToItem, saleSchema } from '@ai-munim/shared';
 import { post } from '../api.js';
 import { useAuth } from '../auth.jsx';
-import BillTable, { emptyLine, lineFromDraft, lineToItem } from '../components/BillTable.jsx';
+import BillTable, { emptyLine, lineFromDraft } from '../components/BillTable.jsx';
 import EngineNote from '../components/EngineNote.jsx';
 import VoiceInput from '../components/VoiceInput.jsx';
 import { Button, Card, Empty, ErrorNote, Field, inputStyle, Loading, PageTitle } from '../components/ui.jsx';
@@ -16,7 +16,7 @@ const MODES = [['cash', 'Cash'], ['upi', 'UPI'], ['udhaar', 'Udhaar']];
 export default function SalePage() {
   const [text, setText] = useState('');
   const [bill, setBill] = useState(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(null); // null, 'reading' or 'saving'
   const [error, setError] = useState(null);
   const [saved, setSaved] = useState(null); // { totalPaise, udhaarOf }
   const billCard = useRef(null);
@@ -35,24 +35,25 @@ export default function SalePage() {
       lines: draft ? draft.items.map(lineFromDraft) : [emptyLine()],
       customerName: draft?.customerName ?? '',
       paymentMode: draft?.paymentMode ?? 'cash',
+      aiFailed: draft?.aiFailed ?? false,
     });
   }
 
-  async function run(work) {
-    setBusy(true);
+  async function run(what, work) {
+    setBusy(what);
     setError(null);
     try {
       await work();
     } catch (problem) {
       setError(problem);
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
   const readText = (event) => {
     event.preventDefault();
-    return run(async () => {
+    return run('reading', async () => {
       const { draft } = await post('/ai/parse-sale', { text });
       if (!draft.items.length) throw new Error('No item found in that line. Try “2 maggi 28”, or fill the bill by hand.');
       startBill(draft);
@@ -60,7 +61,7 @@ export default function SalePage() {
   };
 
   const save = () =>
-    run(async () => {
+    run('saving', async () => {
       const sale = {
         requestId: bill.requestId,
         paymentMode: bill.paymentMode,
@@ -71,7 +72,11 @@ export default function SalePage() {
       if (sale.items.some((item) => item.amountPaise === null)) throw new Error('Enter the rupees for every item.');
       const check = saleSchema.safeParse(sale);
       if (!check.success) throw new Error(check.error.issues[0].message);
-      const { sale: result } = await post('/sales', check.data);
+      const { sale: result } = await post('/sales', check.data).catch((problem) => {
+        // Same requestId, so a second tap can't save this bill twice.
+        if (['slow', 'database_slow', 'offline'].includes(problem.code)) throw new Error('Could not reach the register. Tap Save sale again. The bill can’t be saved twice.');
+        throw problem;
+      });
       setSaved({ totalPaise: result.totalPaise, udhaarOf: sale.paymentMode === 'udhaar' ? sale.customerName : null });
       setBill(null);
       setText('');
@@ -80,7 +85,7 @@ export default function SalePage() {
       udhaar.reload(); // the green note reads the new balance from here
     });
 
-  const total = bill?.lines.reduce((sum, line) => sum + (lineToItem(line).amountPaise ?? 0), 0);
+  const total = bill && billTotal(bill.lines);
 
   return (
     <>
@@ -98,8 +103,8 @@ export default function SalePage() {
                 className={`${inputStyle} mt-2 resize-none text-lg`} placeholder="2 maggi 28, ek parle g 10, Ramesh udhaar" />
               <VoiceInput value={text} onText={setText} separator=", " disabled={busy} />
               <div className="mt-3 flex gap-2">
-                <Button type="submit" className="flex-1 md:flex-none md:px-8" disabled={busy || !text.trim()}>{busy && !bill ? 'Reading…' : 'Make bill'}</Button>
-                {!bill && <Button kind="plain" className="flex-1 md:flex-none" onClick={() => startBill(null)}>Fill by hand</Button>}
+                <Button type="submit" className="flex-1 md:flex-none md:px-8" disabled={busy || !text.trim()}>{busy === 'reading' ? 'Reading…' : 'Make bill'}</Button>
+                {!bill && <Button kind="plain" className="flex-1 md:flex-none" disabled={Boolean(busy)} onClick={() => startBill(null)}>Fill by hand</Button>}
               </div>
             </form>
           </Card>
@@ -109,6 +114,7 @@ export default function SalePage() {
         {bill && (
           <Card>
             <h2 ref={billCard} className="mb-3 scroll-mt-6 text-lg font-bold md:scroll-mt-24">Check the bill</h2>
+            {bill.aiFailed && <p className="mb-3 border-l-4 border-thread bg-white px-3 py-2 text-sm">The AI did not answer in time, so simple rules read this line. Please check it carefully.</p>}
             <BillTable lines={bill.lines} onChange={(lines) => setBill({ ...bill, lines })} />
 
             <fieldset className="mt-3">
@@ -135,8 +141,8 @@ export default function SalePage() {
             <div className="mt-3 space-y-2">
               <ErrorNote error={error} />
               <div className="flex gap-2">
-                <Button className="flex-1" onClick={save} disabled={busy || !bill.lines.length}>{busy ? 'Saving…' : 'Save sale'}</Button>
-                <Button kind="plain" onClick={() => { setBill(null); setError(null); }}>Discard</Button>
+                <Button className="flex-1" onClick={save} disabled={busy || !bill.lines.length}>{busy === 'saving' ? 'Saving…' : 'Save sale'}</Button>
+                <Button kind="plain" disabled={Boolean(busy)} onClick={() => { setBill(null); setError(null); }}>Discard</Button>
               </div>
             </div>
           </Card>

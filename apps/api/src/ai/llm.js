@@ -23,23 +23,33 @@ if (config.LLM_API_KEY) {
 }
 
 function makeProvider(baseURL, apiKey, model) {
-  return { model, client: new OpenAI({ baseURL, apiKey, timeout: 25_000, maxRetries: 1 }) };
+  return { model, client: new OpenAI({ baseURL, apiKey, maxRetries: 0 }) };
 }
 
 // No key? Then the app runs on simple hand-written rules (see rules.js), and says so on the screen.
 export const hasModel = providers.length > 0;
 export const engineName = hasModel ? providers[0].model : 'rules (no AI model)';
+export const fastEngineName = hasModel ? providers.at(-1).model : engineName; // reads typed sales
 
 // Ask for JSON, check it with a zod schema, and return it.
 // If the answer has the wrong shape, tell the model what was wrong and try once more.
-export async function askForJson({ user, feature, system, messages, schema }) {
+//
+// `limitMs` is for EVERYTHING together, so the user never waits longer than this.
+// The first model gets at most 60% of it, so the backup still has time to answer.
+// `fastFirst` starts with the small, quick backup model. Good for short, simple jobs.
+export async function askForJson({ user, feature, system, messages, schema, limitMs = 20_000, fastFirst = false }) {
   let lastError;
-  for (const provider of providers) {
+  const deadline = Date.now() + limitMs;
+  const order = fastFirst ? [...providers].reverse() : providers;
+  for (const [index, provider] of order.entries()) {
+    const stopAt = index < order.length - 1 ? Date.now() + limitMs * 0.6 : deadline;
     let conversation = [{ role: 'system', content: system }, ...messages];
     for (let attempt = 1; attempt <= 2; attempt++) {
+      const timeoutMs = Math.round(stopAt - Date.now());
+      if (timeoutMs < 500) break; // no time left for this model
       let text;
       try {
-        text = await callModel({ provider, user, feature, conversation });
+        text = await callModel({ provider, user, feature, conversation, timeoutMs });
         return { data: schema.parse(JSON.parse(stripFence(text))), model: provider.model };
       } catch (error) {
         lastError = error;
@@ -53,10 +63,10 @@ export async function askForJson({ user, feature, system, messages, schema }) {
     }
   }
   console.error(`AI failed for ${feature}:`, String(lastError?.message).slice(0, 200));
-  throw new HttpError(503, 'ai_unavailable', 'The AI is not answering right now. You can still fill the bill by hand.');
+  throw new HttpError(503, 'ai_unavailable', 'The AI is not answering right now. Please try again. Sale, Udhaar and Items still work.');
 }
 
-async function callModel({ provider, user, feature, conversation }) {
+async function callModel({ provider, user, feature, conversation, timeoutMs }) {
   const started = Date.now();
   let usage;
   let ok = false;
@@ -67,7 +77,7 @@ async function callModel({ provider, user, feature, conversation }) {
       response_format: { type: 'json_object' },
       max_tokens: 4000,
       ...(config.LLM_REASONING_EFFORT && { reasoning_effort: config.LLM_REASONING_EFFORT }),
-    });
+    }, { timeout: timeoutMs });
     usage = reply.usage;
     const choice = reply.choices[0];
     if (choice?.finish_reason === 'length') throw new Error('The answer was cut off');

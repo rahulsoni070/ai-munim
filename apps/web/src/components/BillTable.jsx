@@ -1,8 +1,9 @@
-import { paiseToInput, rupeesToPaise } from '../format.js';
+import { formatRupees, lineToItem } from '@ai-munim/shared';
+import { paiseToInput } from '../format.js';
 import { inputStyle } from './ui.jsx';
 
-// The editable bill. Each line keeps the TEXT in the boxes, so half-typed numbers are fine.
-export const emptyLine = () => ({ key: crypto.randomUUID(), name: '', qty: '1', rupees: '', note: '' });
+// The editable bill. A line filled by hand asks for the price of ONE. See packages/shared/src/bill.js.
+export const emptyLine = (each = true) => ({ key: crypto.randomUUID(), name: '', qty: '1', rupees: '', note: '', each });
 
 export const lineFromDraft = (item) => ({
   key: crypto.randomUUID(),
@@ -10,15 +11,12 @@ export const lineFromDraft = (item) => ({
   qty: String(item.qty),
   rupees: paiseToInput(item.amountPaise),
   note: item.note,
-});
-
-export const lineToItem = (line) => ({
-  name: line.name.trim(),
-  qty: Number(line.qty),
-  amountPaise: rupeesToPaise(line.rupees),
+  each: false, // "2 maggi 28": 28 is for both
 });
 
 export default function BillTable({ lines, onChange }) {
+  // One bill uses one meaning, so the heading is always right.
+  const each = lines[0]?.each ?? true;
   const change = (key, field, value) =>
     onChange(lines.map((line) => (line.key === key ? { ...line, [field]: value } : line)));
   const remove = (key) => onChange(lines.filter((line) => line.key !== key));
@@ -26,7 +24,7 @@ export default function BillTable({ lines, onChange }) {
   return (
     <div>
       <div className="grid grid-cols-[1fr_3.5rem_5rem_2rem] gap-2 text-sm font-medium text-ink-soft" aria-hidden="true">
-        <span>Item</span><span>Qty</span><span className="text-right">Rupees</span><span />
+        <span>Item</span><span>Qty</span><span className="text-right">{each ? 'Price of 1' : 'Amount'}</span><span />
       </div>
       <ul className="mt-1 space-y-2">
         {lines.map((line, index) => (
@@ -36,17 +34,20 @@ export default function BillTable({ lines, onChange }) {
                 onChange={(e) => change(line.key, 'name', e.target.value)} />
               <input aria-label={`Item ${index + 1} quantity`} inputMode="decimal" className={`${inputStyle} num`} value={line.qty}
                 onChange={(e) => change(line.key, 'qty', e.target.value)} />
-              <input aria-label={`Item ${index + 1} rupees`} inputMode="decimal"
+              <input aria-label={`Item ${index + 1} ${each ? 'price of one' : 'amount'} in rupees`} inputMode="decimal"
                 className={`${inputStyle} num text-right ${line.rupees === '' ? 'border-bahi' : ''}`} value={line.rupees}
                 onChange={(e) => change(line.key, 'rupees', e.target.value)} />
               <button type="button" aria-label={`Remove ${line.name || `item ${index + 1}`}`} onClick={() => remove(line.key)}
                 className="min-h-11 rounded-lg text-xl text-ink-soft hover:bg-bahi-soft hover:text-bahi">×</button>
             </div>
+            {line.each && line.qty !== '1' && lineToItem(line).amountPaise !== null && (
+              <p className="num mt-0.5 text-sm text-ink-soft">{line.qty} × ₹{line.rupees} = <strong>{formatRupees(lineToItem(line).amountPaise)}</strong></p>
+            )}
             {line.note && <p className="mt-0.5 text-sm text-ink-soft">{line.note}</p>}
           </li>
         ))}
       </ul>
-      <button type="button" onClick={() => onChange([...lines, emptyLine()])} className="mt-2 min-h-11 font-semibold text-bahi">
+      <button type="button" onClick={() => onChange([...lines, emptyLine(each)])} className="mt-2 min-h-11 font-semibold text-bahi">
         + Add item
       </button>
     </div>

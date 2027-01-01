@@ -17,6 +17,9 @@ export class ApiError extends Error {
   }
 }
 
+// Never wait forever. The AI gets more time, because it can need several steps.
+const waitFor = (path) => (path.startsWith('/ai/') ? 120_000 : 40_000);
+
 async function send(method, path, body) {
   try {
     return await fetch(`/api${path}`, {
@@ -26,8 +29,10 @@ async function send(method, path, body) {
         ...(accessToken && { Authorization: `Bearer ${accessToken}` }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(waitFor(path)),
     });
-  } catch {
+  } catch (error) {
+    if (error.name === 'TimeoutError') throw new ApiError(0, 'slow', 'This is taking too long. Reload to see what was saved, then try again.');
     throw new ApiError(0, 'offline', 'No connection. Check your internet and try again.');
   }
 }
