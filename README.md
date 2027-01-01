@@ -111,7 +111,5 @@ The evals measure the model.
 
 ## Docs
 
-- [The code, file by file, in simple English](docs/guide.md)
 - [Setup and deploy, step by step](docs/setup-and-deploy.md)
 - [Manual test](docs/manual-test.md)
-- [Demo script and pitch](docs/demo-script.md)

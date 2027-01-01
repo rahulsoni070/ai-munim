@@ -1,10 +1,7 @@
-# Your steps, in order
+# Setup and deploy, step by step
 
-These steps need your accounts and your keys, so only you can do them.
-Never put a key in the code, in a chat, or in GitHub. Keys live only in `.env` and in your host's settings.
-
-For IRYS you need **steps 1 to 5, and 8 to 10**. Steps 6 and 7 (Python agent, Google Cloud) can come later:
-the app is complete without them.
+Never put a key in the code or in GitHub. Keys live only in `.env` and in your host's settings.
+Steps 1 to 5 give you the complete app. Steps 6 and 7 add the Python agent and Google Cloud.
 
 ## 1. Get the code
 
@@ -82,7 +79,7 @@ A free Render app sleeps when nobody uses it, and the first visit is then slow. 
 
 If something goes wrong, make `AI_SERVICE_URL=""` empty again. You are back on v1.
 
-## 7. Google Cloud Run (your Phase 2 plan)
+## 7. Google Cloud Run
 
 Google asks for a **billing account with a card**, even for the free amount. Set a budget alert first.
 
@@ -115,19 +112,3 @@ Google asks for a **billing account with a card**, even for the free amount. Set
 
 `--allow-unauthenticated` means the address is open, but the Python service still refuses everybody without
 the one-minute pass from Express. `--max-instances 1` keeps the bill small, and our speed limits count right.
-
-## 8. Make the repo public
-
-1. Look at the pull requests, merge Phase 1, then Phase 2.
-2. Check that no key is in the code: `git log -p | grep -iE "api_key|secret|password" | less`
-3. Choose a licence (MIT is common) if the IRYS form asks for one.
-4. GitHub → Settings → General → Change visibility → Public.
-
-## 9. Record the demo
-
-Follow [the demo script](demo-script.md). Run the seed again just before you record.
-
-## 10. Submit on IRYS
-
-Challenge 02 closes on **Jan 1, 2027 at 11:59 PM IST**. Read the form and its terms before you start,
-because that page needs your sign-in. Keep ready: repo link, live link, video link, a short description.
