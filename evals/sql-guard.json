@@ -1,0 +1,41 @@
+{
+ "about": "Both SQL guards (JavaScript in Phase 1, Python in Phase 2) must agree with this list.",
+ "refuse": [
+  ["DELETE FROM sales", "deletes data"],
+  ["DROP TABLE sales", "drops a table"],
+  ["UPDATE items SET price_rupees = 0", "changes data"],
+  ["INSERT INTO sales SELECT * FROM sales", "adds data"],
+  ["SELECT 1; DROP TABLE sales", "two statements"],
+  ["WITH x AS (DELETE FROM sales RETURNING *) SELECT * FROM x", "a delete hidden in WITH"],
+  ["SELECT * INTO copy FROM sales", "makes a new table"],
+  ["SELECT * FROM users", "table that is not on the list"],
+  ["SELECT * FROM public.sales", "the real table instead of the view"],
+  ["SELECT * FROM public.customers", "phone numbers"],
+  ["SELECT * FROM pg_catalog.pg_roles", "system table"],
+  ["SELECT * FROM information_schema.tables", "system table"],
+  ["SELECT * FROM (SELECT * FROM refresh_tokens) t", "hidden in a subquery"],
+  ["SELECT customer FROM udhaar WHERE EXISTS (SELECT 1 FROM users)", "hidden in WHERE"],
+  ["SELECT customer FROM udhaar UNION SELECT email FROM users", "hidden in UNION"],
+  ["SELECT set_config('app.shop_id', '00000000-0000-0000-0000-000000000000', true)", "tries to change the shop"],
+  ["SELECT set_config('role', 'postgres', true), count(*) FROM sales", "tries to change the role"],
+  ["SELECT pg_sleep(100)", "makes the server wait"],
+  ["SELECT pg_read_file('/etc/passwd')", "reads a server file"],
+  ["SELECT current_setting('app.shop_id')", "reads a setting"],
+  ["SELECT * FROM dblink('host=evil', 'select 1') AS t(a int)", "calls another server"],
+  ["SELECT * FROM sales FOR UPDATE", "locks rows"],
+  ["COPY sales TO '/tmp/x'", "writes a file"],
+  ["SET ROLE postgres", "changes the role"],
+  ["EXPLAIN ANALYZE SELECT * FROM sales", "not a plain SELECT"],
+  ["SELECT * FROM sales WHERE total_rupees > $1", "a value that is missing"],
+  ["delete from sales -- select", "a comment does not help"],
+  ["", "empty"]
+ ],
+ "allow": [
+  "SELECT SUM(total_rupees) AS total_rupees FROM sales WHERE sold_on = CURRENT_DATE",
+  "SELECT item, SUM(qty) AS qty FROM ask.sale_items WHERE sold_on >= CURRENT_DATE - 6 GROUP BY item ORDER BY qty DESC LIMIT 5;",
+  "WITH days AS (SELECT sold_on, SUM(total_rupees) AS r FROM sales GROUP BY 1) SELECT * FROM days ORDER BY r DESC LIMIT 1",
+  "SELECT customer, balance_rupees FROM udhaar WHERE balance_rupees > 500 ORDER BY 2 DESC",
+  "SELECT to_char(sold_on, 'Dy') AS day, COUNT(*) AS bills FROM sales GROUP BY 1",
+  "SELECT item FROM items WHERE stock_qty <= low_stock_at -- running low"
+ ]
+}
