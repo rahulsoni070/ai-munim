@@ -177,23 +177,32 @@ function RecentSales({ recent, onChange }) {
   const { isOwner } = useAuth();
   const [asking, setAsking] = useState(null); // the sale we are about to cancel
   const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const popup = useRef(null);
 
-  async function cancel(id) {
+  useEffect(() => {
+    if (asking) popup.current?.showModal(); // a real pop-up: Escape closes it, and the page behind is locked
+  }, [asking]);
+
+  async function cancel() {
     setError(null);
+    setBusy(true);
     try {
-      await post(`/sales/${id}/cancel`);
-      setAsking(null);
+      await post(`/sales/${asking.id}/cancel`);
+      popup.current?.close();
       recent.reload();
       onChange();
     } catch (problem) {
       setError(problem);
+    } finally {
+      setBusy(false);
     }
   }
 
   return (
     <Card>
       <h2 className="text-lg font-bold">Recent sales</h2>
-      <ErrorNote error={error ?? recent.error} />
+      <ErrorNote error={recent.error} />
       {!recent.data && !recent.error && <Loading />}
       {recent.data?.sales.length === 0 && <Empty>No sales yet. Your first one will show here.</Empty>}
       <ul className="divide-y divide-line">
@@ -207,18 +216,36 @@ function RecentSales({ recent, onChange }) {
             </div>
             <div className="shrink-0 text-right">
               <p className={`num font-semibold ${sale.cancelledAt ? 'line-through' : ''}`}>{formatRupees(sale.totalPaise)}</p>
-              {isOwner && !sale.cancelledAt && (asking === sale.id ? (
-                <span className="flex gap-2 text-sm">
-                  <button type="button" className="min-h-8 font-semibold text-bahi" onClick={() => cancel(sale.id)}>Yes, cancel it</button>
-                  <button type="button" className="min-h-8" onClick={() => setAsking(null)}>Keep</button>
-                </span>
-              ) : (
-                <button type="button" className="min-h-8 text-sm text-ink-soft underline" onClick={() => setAsking(sale.id)}>Cancel sale</button>
-              ))}
+              {isOwner && !sale.cancelledAt && (
+                <Button kind="plain" className="mt-1 text-sm" aria-label={`Cancel sale: ${sale.items}`}
+                  onClick={() => { setError(null); setAsking(sale); }}>Cancel sale</Button>
+              )}
             </div>
           </li>
         ))}
       </ul>
+
+      {asking && (
+        <dialog ref={popup} aria-labelledby="cancel-title" onClose={() => setAsking(null)}
+          onCancel={(event) => busy && event.preventDefault()}
+          className="m-auto w-[min(24rem,calc(100vw-2rem))] rounded-xl bg-white p-5 text-ink shadow-xl backdrop:bg-black/50">
+          <h3 id="cancel-title" className="text-lg font-bold">Cancel this sale?</h3>
+          <p className="mt-2 flex items-baseline justify-between gap-3">
+            <span className="break-words">{asking.items}</span>
+            <strong className="num shrink-0">{formatRupees(asking.totalPaise)}</strong>
+          </p>
+          <p className="text-sm text-ink-soft">{formatDayTime(asking.soldAt)}, {MODE_NAME[asking.paymentMode]}{asking.customer && `, ${asking.customer}`}</p>
+          <p className="mt-2 text-sm">
+            {asking.paymentMode === 'udhaar' && asking.customer ? `${asking.customer}’s udhaar goes down by this amount. ` : ''}
+            The sale stays in the list, marked as cancelled.
+          </p>
+          <ErrorNote error={error} />
+          <div className="mt-4 flex gap-2">
+            <Button kind="plain" className="flex-1" autoFocus disabled={busy} onClick={() => popup.current?.close()}>No, keep it</Button>
+            <Button className="flex-1" disabled={busy} onClick={cancel}>{busy ? 'Cancelling…' : 'Yes, cancel it'}</Button>
+          </div>
+        </dialog>
+      )}
     </Card>
   );
 }
