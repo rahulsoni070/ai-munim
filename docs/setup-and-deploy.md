@@ -93,7 +93,7 @@ Google asks for a **billing account with a card**, even for the free amount. Set
    LLM_MODEL: "gemini-helium"
    LLM_REASONING_EFFORT: "low"
    LLM_FALLBACK_MODEL: "gemini-3.5-flash-lite"
-   EMBED_MODEL: "gemini-embedding-001"
+   EMBED_MODEL: ""
    LANGFUSE_PUBLIC_KEY: "..."
    LANGFUSE_SECRET_KEY: "..."
    ```
