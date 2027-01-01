@@ -1,12 +1,15 @@
 {
   "name": "ai-munim",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "workspaces": [
     "apps/*",
     "packages/*"
   ],
   "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "dev": "npm run dev:api & npm run dev:web",
     "dev:api": "npm run dev -w @ai-munim/api",
     "dev:web": "npm run dev -w @ai-munim/web",
     "build": "npm run build -w @ai-munim/web",

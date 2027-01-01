@@ -60,20 +60,12 @@ You need Node 22, Python 3.12+, and a Postgres database with pgvector (a free Ne
 
 ```bash
 npm install
-cp .env.example .env          # then fill DATABASE_URL and JWT_SECRET
-npx dbmate up                 # makes the tables
-
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r db/seeds/requirements.txt -r db/gst/requirements.txt
-python db/seeds/seed.py       # a demo shop with 90 days of made-up sales
-python db/gst/ingest.py       # loads the GST list
-
-npm run dev:api               # terminal 1
-npm run dev:web               # terminal 2, then open http://localhost:5173
+cp .env.example .env     # paste your two Neon addresses in DATABASE_URL and DATABASE_URL_POOLED
+npm run setup            # secrets, tables, a demo shop with 90 days of made-up sales, the GST list
+npm run dev              # then open http://localhost:5173
 ```
 
 Without `LLM_API_KEY` the app runs on simple rules instead of AI, and says so on the screen.
-In that case also leave `EMBED_MODEL` empty.
 
 **More steps** (Python agent, Langfuse, Render, Google Cloud Run): [docs/setup-and-deploy.md](docs/setup-and-deploy.md)
 
@@ -113,3 +105,7 @@ The evals measure the model.
 
 - [Setup and deploy, step by step](docs/setup-and-deploy.md)
 - [Manual test](docs/manual-test.md)
+
+## Licence
+
+[MIT](LICENSE)

@@ -1,13 +1,14 @@
 # Setup and deploy, step by step
 
 Never put a key in the code or in GitHub. Keys live only in `.env` and in your host's settings.
+Short way: paste your Neon addresses in `.env`, then `npm run setup` does steps 2 to 4 for you.
 Steps 1 to 5 give you the complete app. Steps 6 and 7 add the Python agent and Google Cloud.
 
 ## 1. Get the code
 
 ```bash
-git fetch
-git switch phase-2-python-agent     # it has Phase 1 and Phase 2
+git clone https://github.com/rahulsoni070/ai-munim.git
+cd ai-munim
 npm install
 cp .env.example .env                # if you already have a .env, copy the new lines into it
 ```
