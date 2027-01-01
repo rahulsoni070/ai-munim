@@ -84,6 +84,31 @@ test('staff can sell, but cannot open the dashboard or give big udhaar', async (
   assert.equal((await ramesh.post('/api/sales', { ...big, requestId: randomUUID() })).status, 201);
 });
 
+test('the items of each day add up to its bar, without cancelled bills', async () => {
+  const shop = app.client();
+  await shop.signup();
+  const sell = async (items, daysAgo) => {
+    const { sale } = (await shop.post('/api/sales', bill({ items }))).body;
+    await app.pool.query(`UPDATE sales SET sold_at = (((now() AT TIME ZONE 'Asia/Kolkata')::date - $2::int) + time '00:05') AT TIME ZONE 'Asia/Kolkata' WHERE id = $1`, [sale.id, daysAgo]);
+    return sale.id;
+  };
+  const maggi = (qty) => ({ name: 'Maggi', qty, amountPaise: qty * 1400 });
+  await sell([maggi(2), { name: 'Chini', qty: 0.5, amountPaise: 2250 }], 0);
+  await sell([maggi(3)], 0);
+  await sell([maggi(1)], 2);
+  const wrong = await sell([{ name: 'Rice', qty: 1, amountPaise: 9900 }], 2);
+  await shop.post(`/api/sales/${wrong}/cancel`);
+  await sell([maggi(9)], 7); // too old for the chart
+
+  const { days } = (await shop.get('/api/dashboard')).body;
+  assert.equal(days.length, 7);
+  for (const d of days) assert.equal(d.items.reduce((sum, i) => sum + i.salesPaise, 0), d.salesPaise, d.day);
+  assert.deepEqual(days[6].items, [{ name: 'Maggi', qty: 5, salesPaise: 7000 }, { name: 'Chini', qty: 0.5, salesPaise: 2250 }]);
+  assert.deepEqual([days[6].bills, days[4].bills, days[5].bills], [2, 1, 0]);
+  assert.deepEqual(days[4].items.map((i) => i.name), ['Maggi']);
+  assert.deepEqual(days[5].items, []);
+});
+
 test('one shop never sees or changes another shop', async () => {
   await ramesh.post('/api/sales', bill({ paymentMode: 'udhaar', customerName: 'Secret Person' }));
   const secret = (await ramesh.get('/api/udhaar')).body.customers.find((c) => c.name === 'Secret Person');

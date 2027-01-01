@@ -1,10 +1,12 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { formatRupees } from '@ai-munim/shared';
-import { Card, Empty, ErrorNote, LinkButton, Loading, PageTitle } from '../components/ui.jsx';
+import { Button, Card, Empty, ErrorNote, LinkButton, Loading, PageTitle } from '../components/ui.jsx';
 import { useLoad } from '../hooks.js';
 
 export default function HomePage() {
   const { data, error } = useLoad('/dashboard');
+  const [picked, setPicked] = useState(6); // which of the 7 days is open. 6 = today
   if (!data) return error ? <ErrorNote error={error} /> : <Loading />;
 
   const isNew = data.days.every((d) => d.salesPaise === 0) && data.udhaarTotalPaise === 0;
@@ -31,12 +33,16 @@ export default function HomePage() {
           </Link>
         </Card>
 
-        <Card>
+        <Card className="md:order-1">
           <h2 className="text-lg font-bold">Last 7 days</h2>
-          <WeekChart days={data.days} />
+          <p className="text-sm text-ink-soft">Tap a day to see what was sold.</p>
+          <WeekChart days={data.days} picked={picked} onPick={setPicked} />
         </Card>
 
-        <Card>
+        {/* On a phone this sits right under the chart. On a laptop it is the wide card below. */}
+        <DaySales className="md:order-3 md:col-span-2" days={data.days} picked={picked} onPick={setPicked} />
+
+        <Card className="md:order-2">
           <h2 className="text-lg font-bold">Best sellers this week</h2>
           {data.topItems.length === 0 && <Empty>No sales this week yet.</Empty>}
           <ol className="mt-1 divide-y divide-line">
@@ -49,7 +55,7 @@ export default function HomePage() {
           </ol>
         </Card>
 
-        <Card className="md:col-span-2">
+        <Card className="md:order-4 md:col-span-2">
           <h2 className="text-lg font-bold">Running low</h2>
           {data.lowStock.length === 0 && <Empty>Nothing is running low. To track this, add stock counts in Items.</Empty>}
           <ul className="mt-2 flex flex-wrap gap-2">
@@ -89,19 +95,59 @@ function Welcome() {
 
 const weekday = new Intl.DateTimeFormat('en-IN', { weekday: 'short', timeZone: 'UTC' });
 
-function WeekChart({ days }) {
+const shortDay = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const dayName = (days, index) => {
+  const date = new Date(days[index].day);
+  return `${index === days.length - 1 ? 'Today' : weekday.format(date)}, ${shortDay.format(date)}`;
+};
+
+function WeekChart({ days, picked, onPick }) {
   const highest = Math.max(...days.map((d) => d.salesPaise), 1);
   return (
-    <ul className="mt-3 flex h-44 items-end gap-2">
+    <ul className="mt-3 flex h-44 items-stretch gap-1">
       {days.map((d, index) => (
-        <li key={d.day} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-          <span className="num text-xs text-ink-soft">{formatShort(d.salesPaise)}</span>
-          <span aria-hidden="true" className={`w-full rounded-t ${index === days.length - 1 ? 'bg-bahi' : 'bg-bahi/35'}`}
-            style={{ height: `${Math.max((d.salesPaise / highest) * 75, 1)}%` }} />
-          <span className="text-xs">{weekday.format(new Date(d.day))}</span>
+        <li key={d.day} className="flex-1">
+          <button type="button" aria-pressed={index === picked} aria-label={`${dayName(days, index)}: ${formatRupees(d.salesPaise)}`}
+            onClick={() => onPick(index)}
+            className={`group flex h-full w-full flex-col items-center justify-end gap-1 rounded-lg px-1 pb-1 transition-colors ${index === picked ? 'bg-bahi-soft' : 'hover:bg-page'}`}>
+            <span className="num text-xs text-ink-soft">{formatShort(d.salesPaise)}</span>
+            <span className={`w-full rounded-t transition-colors ${index === picked ? 'bg-bahi' : 'bg-bahi/35 group-hover:bg-bahi/55'}`}
+              style={{ height: `${Math.max((d.salesPaise / highest) * 75, 1)}%` }} />
+            <span className={`text-xs ${index === picked ? 'font-bold text-bahi' : ''}`}>{weekday.format(new Date(d.day))}</span>
+          </button>
         </li>
       ))}
     </ul>
+  );
+}
+
+// What was sold on the chosen day. The total is the same number as the bar.
+function DaySales({ days, picked, onPick, className }) {
+  const day = days[picked];
+  return (
+    <Card className={className}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div aria-live="polite">
+          <h2 className="text-lg font-bold">Sales: {dayName(days, picked)}</h2>
+          <p className="text-ink-soft">
+            <strong className="num text-ink">{formatRupees(day.salesPaise)}</strong> from {day.bills} {day.bills === 1 ? 'bill' : 'bills'}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button kind="plain" className="text-sm" disabled={picked === 0} onClick={() => onPick(picked - 1)}>← Previous</Button>
+          <Button kind="plain" className="text-sm" disabled={picked === days.length - 1} onClick={() => onPick(picked + 1)}>Next →</Button>
+        </div>
+      </div>
+      {day.items.length === 0 && <Empty>No sales on this day.</Empty>}
+      <ul className="mt-2 md:grid md:grid-cols-2 md:gap-x-8">
+        {day.items.map((item) => (
+          <li key={item.name} className="flex justify-between gap-3 border-t border-line py-2">
+            <span className="min-w-0 break-words">{item.name}</span>
+            <span className="num shrink-0"><span className="text-ink-soft">{item.qty} sold</span><strong className="inline-block w-20 text-right">{formatRupees(item.salesPaise)}</strong></span>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 
