@@ -60,3 +60,13 @@ test('when every model is down, the user gets a clear message', async () => {
   assert.equal(res.status, 503);
   assert.match(res.body.error.message, /by hand/);
 });
+
+test('JavaScript makes the same local vectors as Python', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { embedLocal } = await import('../src/ai/embeddings.js');
+  const { cases } = JSON.parse(readFileSync(new URL('../../../evals/embedding-check.json', import.meta.url)));
+  for (const { text, nonzero } of cases) {
+    const mine = embedLocal(text);
+    mine.forEach((value, i) => assert.ok(Math.abs(value - (nonzero[i] ?? 0)) < 1e-5, `${text} differs at ${i}`));
+  }
+});

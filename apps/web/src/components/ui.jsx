@@ -1,4 +1,5 @@
 // Small building blocks, so every page looks the same.
+import { Link } from 'react-router';
 
 export function Button({ kind = 'main', className = '', ...props }) {
   const kinds = {
@@ -35,7 +36,7 @@ export function Card({ className = '', ...props }) {
 export function PageTitle({ title, children }) {
   return (
     <header className="mb-4 flex flex-wrap items-end justify-between gap-2">
-      <h1 className="text-2xl font-bold">{title}</h1>
+      <h1 className="text-2xl leading-tight font-bold">{title}</h1>
       {children}
     </header>
   );
@@ -51,10 +52,25 @@ export function ErrorNote({ error }) {
   );
 }
 
-export function Loading({ what = 'Loading' }) {
-  return <p role="status" className="py-8 text-center text-ink-soft">{what}…</p>;
+// Grey blocks in the shape of the page, so nothing jumps when the data arrives.
+export function Loading({ what = 'Loading', rows = 4 }) {
+  return (
+    <div role="status" className="animate-pulse space-y-3 py-2 motion-reduce:animate-none">
+      <span className="sr-only">{what}…</span>
+      {Array.from({ length: rows }, (_, i) => <div key={i} className="h-12 rounded-lg bg-line/70" />)}
+    </div>
+  );
 }
 
 export function Empty({ children }) {
   return <p className="py-6 text-center text-ink-soft">{children}</p>;
+}
+
+// A link that looks like a button
+export function LinkButton({ kind = 'main', className = '', ...props }) {
+  const kinds = {
+    main: 'bg-bahi text-white hover:bg-bahi-dark',
+    plain: 'border border-line bg-white text-ink hover:border-ink-soft',
+  };
+  return <Link className={`inline-flex min-h-11 items-center justify-center rounded-lg px-4 font-semibold transition-colors ${kinds[kind]} ${className}`} {...props} />;
 }

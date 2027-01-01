@@ -26,6 +26,10 @@ const envSchema = z.object({
   LLM_FALLBACK_BASE_URL: z.url().optional(),
   LLM_FALLBACK_API_KEY: z.string().optional(),
   EMBED_MODEL: z.string().optional(), // empty = compare spelling only, no key needed
+
+  // v2: the Python AI service. Empty = use the v1 engine inside this API.
+  AI_SERVICE_URL: z.url().optional(),
+  AI_SERVICE_SECRET: z.string().min(32).optional(),
 });
 
 // An empty line in .env (LLM_API_KEY=) means "not set".
@@ -38,6 +42,7 @@ export function readConfig(env = process.env) {
   }
   const settings = result.data;
   if (settings.EMBED_MODEL && !settings.LLM_API_KEY) throw new Error('EMBED_MODEL needs LLM_API_KEY too.');
+  if (settings.AI_SERVICE_URL && !settings.AI_SERVICE_SECRET) throw new Error('AI_SERVICE_URL needs AI_SERVICE_SECRET too.');
   return settings;
 }
 

@@ -117,6 +117,12 @@ async function prepareSale(user, args, said) {
   const lines = draft.items.map((i) => `${i.qty} ${i.name} ${formatRupees(i.amountPaise)}`).join(', ');
   const who = draft.customerName ? ` for ${draft.customerName}${draft.isNewCustomer ? ' (new customer)' : ''}` : '';
   return {
+    // `show` is the same thing in parts, so the website can draw a nice card
+    show: {
+      title: `New bill${who}, ${PAID_BY[draft.paymentMode]}`,
+      rows: draft.items.map((i) => ({ name: `${i.qty} ${i.name}`, value: formatRupees(i.amountPaise) })),
+      total: formatRupees(total),
+    },
     summary: `Save a bill of ${formatRupees(total)}${who}, ${PAID_BY[draft.paymentMode]}: ${lines}`,
     args: {
       requestId: randomUUID(),
@@ -140,6 +146,12 @@ async function preparePayment(user, args, said) {
     throw new NeedsInfo(`${customer.name} owes only ${formatRupees(customer.balancePaise)}. Please check the amount.`);
   }
   return {
+    show: {
+      title: `${customer.name} paid ${formatRupees(amountPaise)}`,
+      label: `${customer.name}'s udhaar`,
+      from: formatRupees(customer.balancePaise),
+      to: formatRupees(customer.balancePaise - amountPaise),
+    },
     summary: `${customer.name} paid ${formatRupees(amountPaise)}. Udhaar goes from ${formatRupees(customer.balancePaise)} to ${formatRupees(customer.balancePaise - amountPaise)}`,
     args: { customerId: customer.id, amountPaise },
   };
@@ -151,8 +163,10 @@ async function prepareStock(user, args, said) {
   if (!product) throw new NeedsInfo(`${args.item} is not in your items yet. Add it on the Items page first.`);
   if (!numbersIn(said).includes(args.qty)) throw new NeedsInfo(`How many ${product.name} arrived?`);
   const before = product.stockQty ?? 0;
+  const total = Math.round((before + args.qty) * 1000) / 1000;
   return {
-    summary: `Add ${args.qty} ${product.name} to stock (${before} → ${Math.round((before + args.qty) * 1000) / 1000})`,
+    show: { title: `${args.qty} ${product.name} arrived`, label: `${product.name} in stock`, from: String(before), to: String(total) },
+    summary: `Add ${args.qty} ${product.name} to stock (${before} → ${total})`,
     args: { productId: product.id, qty: args.qty },
   };
 }

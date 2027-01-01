@@ -22,7 +22,7 @@ export async function getDashboard(db) {
     `SELECT i.name, SUM(i.qty)::float8 AS qty, SUM(i.line_total_paise)::bigint AS "salesPaise"
        FROM sale_items i JOIN sales s ON s.id = i.sale_id
       WHERE s.sold_at >= current_date - 6 AND s.cancelled_at IS NULL
-      GROUP BY i.name ORDER BY "salesPaise" DESC LIMIT 5`,
+      GROUP BY i.name ORDER BY qty DESC, "salesPaise" DESC LIMIT 5`,
   );
 
   const udhaar = await db.query('SELECT coalesce(SUM(amount_paise), 0)::bigint AS "totalPaise" FROM ledger_entries');

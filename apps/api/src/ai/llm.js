@@ -82,7 +82,7 @@ async function callModel({ provider, user, feature, conversation }) {
   }
 }
 
-async function logCall({ user, feature, model, usage, latencyMs, ok }) {
+export async function logCall({ user, feature, model, usage, latencyMs, ok }) {
   if (!user.shopId) return; // the eval script runs without a shop
   return withShop(user.shopId, (db) =>
     db.query(

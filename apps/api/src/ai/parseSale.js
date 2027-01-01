@@ -8,6 +8,7 @@ import { toPaise } from '@ai-munim/shared';
 import { withShop } from '../db.js';
 import { findByName, numbersIn } from '../lib/text.js';
 import { listProducts } from '../services/productService.js';
+import { askAiService, usesAiService } from './aiService.js';
 import { askForJson, engineName, hasModel } from './llm.js';
 import { parseSaleByRules } from './rules.js';
 
@@ -49,8 +50,13 @@ export async function parseSale(user, text) {
     products: await listProducts(db),
     customers: (await db.query('SELECT name FROM customers')).rows,
   }));
-  const parsed = await readSaleText(user, text, products);
-  return { ...toDraft(parsed, { text, products, customers }), engine: engineName };
+
+  // v2: Python reads the words. If it is down, v1 does the same job right here.
+  const reply = usesAiService
+    ? await askAiService(user, 'parse-sale', { text, products: products.slice(0, 200).map((p) => p.name) })
+    : null;
+  const parsed = reply ? parsedSaleSchema.parse(reply.parsed) : await readSaleText(user, text, products);
+  return { ...toDraft(parsed, { text, products, customers }), engine: reply?.engine ?? engineName };
 }
 
 // Step 1: understand the words. This is the only part the AI does.
@@ -106,7 +112,7 @@ export function toDraft(parsed, { text, products, customers }) {
   const known = parsed.customer ? findByName(parsed.customer, customers) : null;
   return {
     items,
-    customerName: known?.name ?? parsed.customer,
+    customerName: known?.name ?? (parsed.customer && tidy(parsed.customer)),
     isNewCustomer: Boolean(parsed.customer && !known),
     paymentMode: parsed.payment,
   };

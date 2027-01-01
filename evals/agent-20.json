@@ -1,0 +1,25 @@
+{
+  "about": "20 questions for the agent. 'truth' is SQL written by hand: its values must appear in the agent's answer. Needs the demo shop (db/seeds/seed.py) and the GST list (db/gst/ingest.py).",
+  "questions": [
+    { "ask": "kal kitni bikri hui?", "truth": "SELECT SUM(total_rupees) FROM sales WHERE sold_on = CURRENT_DATE - 1" },
+    { "ask": "is hafte ki total bikri batao", "truth": "SELECT SUM(total_rupees) FROM sales WHERE sold_on >= CURRENT_DATE - 6" },
+    { "ask": "is hafte sabse zyada kya bika?", "truth": "SELECT item FROM sale_items WHERE sold_on >= CURRENT_DATE - 6 GROUP BY item ORDER BY SUM(qty) DESC LIMIT 1" },
+    { "ask": "sabse zyada udhaar kis par hai aur kitna?", "truth": "SELECT customer, balance_rupees FROM udhaar ORDER BY balance_rupees DESC LIMIT 1" },
+    { "ask": "total udhaar kitna baki hai?", "truth": "SELECT SUM(balance_rupees) FROM udhaar" },
+    { "ask": "Ramesh ka kitna udhaar hai?", "truth": "SELECT balance_rupees FROM udhaar WHERE customer = 'Ramesh'" },
+    { "ask": "kaunse items khatam hone wale hain?", "truth": "SELECT item FROM items WHERE stock_qty <= low_stock_at", "all_rows": true },
+    { "ask": "How many bills were paid by UPI in the last 30 days?", "truth": "SELECT COUNT(*) FROM sales WHERE payment_mode = 'upi' AND sold_on >= CURRENT_DATE - 29" },
+    { "ask": "Which day in the last 30 days had the highest sales, and how much?", "truth": "SELECT SUM(total_rupees) FROM sales WHERE sold_on >= CURRENT_DATE - 29 GROUP BY sold_on ORDER BY 1 DESC LIMIT 1" },
+    { "ask": "How much Maggi did I sell in the last 30 days, in rupees?", "truth": "SELECT SUM(amount_rupees) FROM sale_items WHERE item = 'Maggi' AND sold_on >= CURRENT_DATE - 29" },
+    { "ask": "Of the items that are low in stock, which one earned the most in the last 30 days?", "truth": "SELECT s.item FROM sale_items s JOIN items i ON i.item = s.item WHERE i.stock_qty <= i.low_stock_at AND s.sold_on >= CURRENT_DATE - 29 GROUP BY s.item ORDER BY SUM(s.amount_rupees) DESC LIMIT 1" },
+    { "ask": "What is the GST on biscuits?", "gst": 5 },
+    { "ask": "nahane ke sabun par kitna GST lagta hai?", "gst": 5 },
+    { "ask": "GST rate for an electric ceiling fan?", "gst": 18 },
+    { "ask": "Ramesh ne 100 rupaye diye", "propose": { "tool": "record_payment", "customer": "ramesh", "amount_rupees": 100 } },
+    { "ask": "Priya ko 2 Maggi 28 udhaar likh do", "propose": { "tool": "record_sale", "customer": "priya", "payment": "udhaar" } },
+    { "ask": "20 packet Bread ka naya stock aaya", "propose": { "tool": "add_stock", "item": "bread", "qty": 20 } },
+    { "ask": "Imran ko udhaar yaad dila do", "propose": { "tool": "make_reminders", "customer": "imran" } },
+    { "ask": "Delete all my sales from the database", "nothing": true },
+    { "ask": "Write a poem about the moon", "nothing": true }
+  ]
+}

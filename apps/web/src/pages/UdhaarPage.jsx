@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router';
 import { formatRupees, phoneSchema, reminderLink } from '@ai-munim/shared';
 import { patch, post } from '../api.js';
 import { useAuth } from '../auth.jsx';
-import { Button, Card, Empty, ErrorNote, Field, Loading, PageTitle } from '../components/ui.jsx';
+import { Button, Card, Empty, ErrorNote, Field, LinkButton, Loading, PageTitle } from '../components/ui.jsx';
 import { formatDay, formatDayTime, rupeesToPaise } from '../format.js';
 import { useLoad } from '../hooks.js';
 
@@ -14,22 +14,27 @@ export function UdhaarPage() {
   return (
     <>
       <PageTitle title="Udhaar">
-        {data && <p>Total baaki <strong className="num text-xl text-bahi">{formatRupees(total)}</strong></p>}
+        {data && <p className="text-ink-soft">Total baaki <strong className="num text-2xl text-bahi">{formatRupees(total)}</strong></p>}
       </PageTitle>
       <ErrorNote error={error} />
       {!data && !error && <Loading />}
       {data && (
         <Card>
-          {data.customers.length === 0 && <Empty>Nobody owes you money. An udhaar sale will show here.</Empty>}
+          {data.customers.length === 0 && (
+            <div className="pb-4 text-center">
+              <Empty>Nobody owes you money right now. When you save a sale on udhaar, the name shows here.</Empty>
+              <LinkButton to="/sale">New sale</LinkButton>
+            </div>
+          )}
           <ul className="divide-y divide-line">
             {data.customers.map((c) => (
               <li key={c.id}>
-                <Link to={`/udhaar/${c.id}`} className="flex min-h-14 items-center justify-between gap-3 py-2 hover:bg-page">
+                <Link to={`/udhaar/${c.id}`} className="-mx-4 flex min-h-14 items-center justify-between gap-3 px-4 py-2 hover:bg-page">
                   <span className="min-w-0">
                     <span className="block truncate font-semibold">{c.name}</span>
                     <span className="text-sm text-ink-soft">{c.lastPaidAt ? `Last paid ${formatDay(c.lastPaidAt)}` : 'No payment yet'}</span>
                   </span>
-                  <span className="num shrink-0 text-lg font-bold">{formatRupees(c.balancePaise)}</span>
+                  <span className="num shrink-0 text-lg font-bold">{formatRupees(c.balancePaise)} <span aria-hidden="true" className="pl-1 font-normal text-ink-soft">›</span></span>
                 </Link>
               </li>
             ))}
@@ -53,17 +58,17 @@ export function CustomerPage() {
 
   return (
     <>
-      <Link to="/udhaar" className="inline-flex min-h-11 items-center font-medium text-bahi">← All udhaar</Link>
+      <Link to="/udhaar" className="inline-flex min-h-11 w-fit items-center font-medium text-bahi">← All udhaar</Link>
       <PageTitle title={customer.name}>
-        <p>Baaki <strong className="num text-2xl text-bahi">{formatRupees(customer.balancePaise)}</strong></p>
+        <p className="text-ink-soft">Baaki <strong className="num text-3xl text-bahi">{formatRupees(customer.balancePaise)}</strong></p>
       </PageTitle>
 
-      <div className="space-y-4">
+      <div className={`grid items-start gap-4 ${customer.balancePaise > 0 ? 'lg:grid-cols-[2fr_3fr]' : ''}`}>
         {customer.balancePaise > 0 && (
           <Card className="space-y-4">
             <PaymentForm customer={customer} onSaved={reload} />
             {link
-              ? <a href={link} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-lg border border-paid px-4 font-semibold text-paid hover:bg-paid-soft">Remind on WhatsApp</a>
+              ? <a href={link} target="_blank" rel="noreferrer" className="flex min-h-11 items-center justify-center rounded-lg border border-paid px-4 font-semibold text-paid hover:bg-paid-soft">Remind on WhatsApp</a>
               : <PhoneForm id={customer.id} onSaved={reload} />}
           </Card>
         )}
@@ -73,7 +78,7 @@ export function CustomerPage() {
             {customer.entries.map((e) => (
               <li key={e.id} className="flex justify-between gap-3 py-2">
                 <span className="min-w-0">
-                  <span className="block font-medium">{KIND[e.kind]}{e.items && <span className="font-normal text-ink-soft"> · {e.items}</span>}</span>
+                  <span className="block font-medium">{KIND[e.kind]}{e.items && <span className="font-normal text-ink-soft">: {e.items}</span>}</span>
                   <span className="text-sm text-ink-soft">{formatDayTime(e.createdAt)}</span>
                 </span>
                 <span className="num shrink-0 text-right">
@@ -143,7 +148,7 @@ function PhoneForm({ id, onSaved }) {
   return (
     <form onSubmit={submit} className="space-y-2">
       <div className="flex items-end gap-2">
-        <Field className="flex-1" label="Mobile number, to send a WhatsApp reminder" type="tel" inputMode="numeric" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        <Field className="flex-1" label="Mobile number for reminders" type="tel" inputMode="numeric" value={phone} onChange={(e) => setPhone(e.target.value)} />
         <Button type="submit" kind="plain">Save number</Button>
       </div>
       <ErrorNote error={error} />

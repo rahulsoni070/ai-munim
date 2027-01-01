@@ -25,7 +25,7 @@ export default function ItemsPage() {
       <PageTitle title="Items" />
       <ErrorNote error={error} />
       {!data && !error && <Loading />}
-      <div className="space-y-4">
+      <div className={`grid items-start gap-4 ${isOwner ? 'lg:grid-cols-[2fr_3fr]' : ''}`}>
         {isOwner && data && (
           <Card>
             <h2 className="mb-2 text-lg font-bold">Add an item</h2>
@@ -41,7 +41,7 @@ export default function ItemsPage() {
                   <div className="flex min-h-11 items-center justify-between gap-3">
                     <span className="min-w-0">
                       <span className="block truncate font-semibold">{p.name}</span>
-                      <span className="text-sm text-ink-soft">{p.stockQty === null ? 'Stock not tracked' : `${p.stockQty} in stock`}</span>
+                      <Stock item={p} />
                     </span>
                     <span className="flex shrink-0 items-center gap-3">
                       <span className="num font-semibold">{formatRupees(p.pricePaise)}</span>
@@ -66,6 +66,12 @@ export default function ItemsPage() {
   );
 }
 
+function Stock({ item }) {
+  if (item.stockQty === null) return <span className="text-sm text-ink-soft">Stock not tracked</span>;
+  const low = item.stockQty <= item.lowStockAt;
+  return <span className={`text-sm ${low ? 'font-semibold text-bahi' : 'text-ink-soft'}`}>{item.stockQty} in stock{low && ', running low'}</span>;
+}
+
 function ItemForm({ item, withName, button, onSave, onDone }) {
   const [error, setError] = useState(null);
 
@@ -87,11 +93,11 @@ function ItemForm({ item, withName, button, onSave, onDone }) {
 
   return (
     <form onSubmit={submit} className="space-y-2">
-      <div className="grid grid-cols-2 items-end gap-2 md:grid-cols-4">
-        {withName && <Field className="col-span-2 md:col-span-1" label="Name" name="name" />}
+      <div className="grid grid-cols-2 items-end gap-2">
+        {withName && <Field className="col-span-2" label="Name" name="name" />}
         <Field label="Price (rupees)" name="price" inputMode="decimal" defaultValue={item ? paiseToInput(item.pricePaise) : ''} />
         <Field label="Stock (optional)" name="stock" inputMode="decimal" defaultValue={item?.stockQty ?? ''} />
-        <Button type="submit" className="col-span-2 md:col-span-1">{button}</Button>
+        <Button type="submit" className="col-span-2">{button}</Button>
       </div>
       <ErrorNote error={error} />
     </form>
