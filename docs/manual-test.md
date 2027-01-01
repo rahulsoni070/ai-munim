@@ -22,6 +22,7 @@ Demo login: `demo@aimunim.example` / `demo-dukaan`
 | 5 | Udhaar → note what Ramesh owes. Come back, make the bill again → Save sale | A green note: "Saved. Bill total ₹38. Ramesh now owes ₹…" |
 | 6 | Udhaar → Ramesh | The balance is exactly ₹38 more |
 | 7 | Type 10 in "Ramesh paid" → Save payment | The balance is ₹10 less, and a "Paid" line shows |
+| 7b | Sale → type `2 maggi 28` → Make bill → change Qty to 5 | The amount becomes ₹70, and ₹70 is what gets saved |
 | 8 | Sale → Recent sales → Cancel sale on the ₹38 bill. A pop-up asks first → Yes, cancel it | The bill has a line through it and says "cancelled". Ramesh's balance goes down by ₹38 |
 
 ## C. Ask Munim (6 minutes)

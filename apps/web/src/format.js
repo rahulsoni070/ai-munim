@@ -4,5 +4,4 @@ const time = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digi
 export const formatDay = (value) => day.format(new Date(value));
 export const formatDayTime = (value) => `${day.format(new Date(value))}, ${time.format(new Date(value))}`;
 
-export { rupeesToPaise } from '@ai-munim/shared';
-export const paiseToInput = (paise) => (paise === null ? '' : String(paise / 100));
+export { paiseToInput, rupeesToPaise } from '@ai-munim/shared';
