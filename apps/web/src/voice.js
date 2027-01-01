@@ -4,7 +4,7 @@
 //   speak()   words -> sound      (the phone's or laptop's own voice)
 //
 // Our app never receives or stores the sound. It gets only the words.
-import { pickVoice, toHinglish } from '@ai-munim/shared';
+import { oneVoice, toHinglish } from '@ai-munim/shared';
 
 export const LANGUAGES = [
   { code: 'hi-IN', label: 'Hindi / Hinglish' },
@@ -73,6 +73,7 @@ function loadVoices() {
   });
 }
 
+let usedVoice = null; // the voice of this visit
 let current = null; // the sentence being read. Kept here, or Chrome may forget it and never call onend.
 
 // `say` is { hindi, english } from spokenAnswer().
@@ -84,12 +85,15 @@ export async function speak(say, onEnd = () => {}) {
   const voices = await loadVoices();
   if (current !== mine) return onEnd(); // stopped, or another answer started, while we waited
 
-  const hindiVoice = pickVoice(voices, 'hi-IN');
-  const inHindi = Boolean(say.hindi) && (Boolean(hindiVoice) || !voices.length); // other voices can't read हिंदी letters
+  const voice = oneVoice(voices, usedVoice);
+  const readsHindi = voice ? voice.lang.startsWith('hi') : !voices.length; // other voices can't read हिंदी letters
+  const inHindi = Boolean(say.hindi) && readsHindi;
   const words = new SpeechSynthesisUtterance(inHindi ? say.hindi : say.english);
-  words.lang = inHindi ? 'hi-IN' : 'en-IN';
-  const voice = inHindi ? hindiVoice : pickVoice(voices, 'en-IN');
-  if (voice) words.voice = voice;
+  words.lang = voice ? voice.lang.replace('_', '-') : inHindi ? 'hi-IN' : 'en-IN';
+  if (voice) {
+    words.voice = voice;
+    usedVoice = voice.voiceURI;
+  }
   words.rate = 0.95;
   words.onend = onEnd;
   words.onerror = onEnd;

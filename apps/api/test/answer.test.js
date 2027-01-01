@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cardHeadline, pickVoice, spokenAnswer } from '@ai-munim/shared';
+import { cardHeadline, oneVoice, pickVoice, spokenAnswer } from '@ai-munim/shared';
 
 const col = (name, kind, label = name) => ({ name, kind, label });
 const best = (rows, title = 'Is hafte sabse zyada bikne wala item') => ({
@@ -48,4 +48,13 @@ test('the most natural voice of the right language wins', () => {
   assert.equal(pickVoice([...voices, { name: 'Lekha (Enhanced)', lang: 'hi_IN' }], 'hi-IN').name, 'Lekha (Enhanced)');
   assert.equal(pickVoice(voices, 'en-IN').name, 'Rishi');
   assert.equal(pickVoice([], 'hi-IN'), null);
+});
+
+test('one voice reads Hindi and English, and it never changes during a visit', () => {
+  const voice = (name, lang) => ({ name, lang, voiceURI: name });
+  const first = [voice('Rishi', 'en-IN'), voice('Lekha', 'hi-IN')];
+  assert.equal(oneVoice(first, null).name, 'Lekha');
+  assert.equal(oneVoice([voice('Google हिन्दी', 'hi-IN'), ...first], 'Lekha').name, 'Lekha'); // more voices came later
+  assert.equal(oneVoice([voice('Rishi', 'en-IN')], 'Lekha').name, 'Rishi'); // no Hindi voice at all
+  assert.equal(oneVoice([], null), null);
 });

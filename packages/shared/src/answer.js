@@ -153,3 +153,10 @@ export function pickVoice(voices, lang) {
   const score = (v) => (/enhanced|premium|natural|neural/i.test(v.name) ? 3 : /google/i.test(v.name) ? 2 : v.default ? 1 : 0);
   return voices.filter((v) => v.lang.replace('_', '-') === lang).sort((a, b) => score(b) - score(a))[0] ?? null;
 }
+
+// ONE voice for everything, so the speaker never changes in the middle of a talk.
+// The Hindi voice reads English answers too. An English voice is used only when there is no Hindi one.
+// `used` is the voiceURI we already spoke with: keep it, even if the browser finds more voices later.
+export function oneVoice(voices, used) {
+  return voices.find((v) => used && v.voiceURI === used) ?? pickVoice(voices, 'hi-IN') ?? pickVoice(voices, 'en-IN');
+}
