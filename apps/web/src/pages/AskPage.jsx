@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { spokenAnswer } from '@ai-munim/shared';
 import { post } from '../api.js';
 import AnswerCard from '../components/AnswerCard.jsx';
 import EngineNote from '../components/EngineNote.jsx';
@@ -31,18 +32,6 @@ function stepsText(trail) {
   return [...counts].map(([tool, n]) => (STEP_NAMES[tool] ?? tool) + (n > 1 ? ` (${n} times)` : '')).join(', ');
 }
 
-// What to read aloud: the sentence, or a short version of the cards.
-function answerForEars({ reply, cards }) {
-  if (reply) return reply;
-  return cards.map((card) => {
-    if (card.type === 'approval') {
-      return `${card.changes.map((c) => c.title + (c.label ? `. ${c.label}: ${c.from} to ${c.to}` : `. Total ${c.total}`)).join('. ')}. Please check, then tap Approve.`;
-    }
-    if (card.type === 'table' && card.rows.length > 1) return `${card.text}. First is ${card.rows[0][card.columns[0].name]}.`;
-    return card.text;
-  }).join('. ');
-}
-
 // `turns` is the chat: [{ question, reply, cards, trail }]. It is kept in App.jsx.
 export default function AskPage({ turns, setTurns }) {
   const [message, setMessage] = useState('');
@@ -64,7 +53,7 @@ export default function AskPage({ turns, setTurns }) {
 
   function read(answer, index) {
     if (speaking === index) return stopSpeaking(); // its onend sets speaking to null
-    speak(answerForEars(answer), () => setSpeaking((now) => (now === index ? null : now)));
+    speak(spokenAnswer(answer), () => setSpeaking((now) => (now === index ? null : now)));
     setSpeaking(index);
   }
 
@@ -79,7 +68,7 @@ export default function AskPage({ turns, setTurns }) {
       ]);
       const answer = await post('/ai/chat', { message: question, history });
       setTurns((old) => [...old, { question, ...answer }]);
-      if (readAloud === 'on' && onPage.current) read(answer, turns.length);
+      if (readAloud === 'on' && onPage.current) read({ question, ...answer }, turns.length);
     } catch (problem) {
       setError(problem);
       setMessage(question); // give the words back, so nothing must be typed again

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { formatRupees } from '@ai-munim/shared';
+import { cardHeadline, formatRupees } from '@ai-munim/shared';
 import { post } from '../api.js';
 import { Button, ErrorNote, LinkButton } from './ui.jsx';
 
@@ -9,7 +9,7 @@ export default function AnswerCard({ card, onDecide }) {
   const Body = { table: TableCard, gst: GstCard, reminders: RemindersCard, approval: ApprovalCard }[card.type];
   return (
     <div className={`rounded-xl border bg-white p-4 ${card.type === 'approval' && !card.decision ? 'border-thread ring-2 ring-thread/40' : 'border-line'}`}>
-      {card.type !== 'approval' && <p className={Body ? 'font-semibold' : ''}>{card.text}</p>}
+      {card.type !== 'approval' && <p className={Body ? 'font-semibold' : ''}>{cardHeadline(card)}</p>}
       {Body && <Body card={card} onDecide={onDecide} />}
     </div>
   );
@@ -24,32 +24,24 @@ function showCell(value, kind) {
 
 function TableCard({ card }) {
   const right = (kind) => (kind === 'rupees' || kind === 'number' ? 'text-right num' : '');
+  if (card.rows.length < 2) return null; // one row is already said in the sentence above
   return (
-    <>
-      {card.rows.length > 1 && (
-        <div className="mt-2 overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-line text-left text-sm text-ink-soft">
-                {card.columns.map((c) => <th key={c.name} className={`py-1 pr-3 font-medium ${right(c.kind)}`}>{c.label}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {card.rows.map((row, index) => (
-                <tr key={index} className="border-b border-line last:border-0">
-                  {card.columns.map((c) => <td key={c.name} className={`py-1.5 pr-3 ${right(c.kind)}`}>{showCell(row[c.name], c.kind)}</td>)}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <details className="mt-2 text-sm text-ink-soft">
-        <summary className="cursor-pointer py-1.5 hover:text-ink">See the query behind this</summary>
-        <p>This ran on your own register, and it can only read:</p>
-        <pre className="mt-1 rounded bg-page p-2 text-xs whitespace-pre-wrap">{card.sql}</pre>
-      </details>
-    </>
+    <div className="mt-2 overflow-x-auto">
+      <table className="w-full">
+        <thead>
+          <tr className="border-b border-line text-left text-sm text-ink-soft">
+            {card.columns.map((c) => <th key={c.name} className={`py-1 pr-3 font-medium ${right(c.kind)}`}>{c.label}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {card.rows.map((row, index) => (
+            <tr key={index} className="border-b border-line last:border-0">
+              {card.columns.map((c) => <td key={c.name} className={`py-1.5 pr-3 ${right(c.kind)}`}>{showCell(row[c.name], c.kind)}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

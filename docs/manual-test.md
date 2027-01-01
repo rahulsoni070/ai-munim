@@ -58,7 +58,7 @@ On a phone, `http://192.168...` will not work: the browser blocks the mic there.
 | V3 | Fix a wrong word by typing, then tap **Make bill** | Maggi, 2, ₹28, Udhaar, Ramesh. Save it only if you want to |
 | V4 | Tap **Speak** again and say "ek Parle G das" | It is added after a comma. The old words stay |
 | V5 | Change the language to **English**. Say "two Maggi twenty eight, Ramesh udhaar" | English letters. If "udhaar" is heard wrongly, use Hindi / Hinglish |
-| V6 | Ask → **Speak**: "Is hafte sabse zyada kya bika" → tap **Ask** | The table. Tap **Listen** and you hear the answer |
+| V6 | Ask → **Speak**: "Is hafte sabse zyada kya bika" → tap **Ask** | The table. Tap **Listen**: you hear the top three items in Hindi, with the same numbers |
 | V7 | Turn on **Read answers aloud**. Say "Ramesh ne sau rupaye diye" → tap **Ask** | You hear it. The card waits for your Approve |
 | V8 | Tap **Speak** and stay silent | "I did not hear anything…" |
 | V9 | Block the mic for this site (icon left of the address), then tap **Speak** | "The microphone is blocked…", and typing still works |

@@ -98,6 +98,7 @@ The evals measure the model.
 - The checker proves that a number is real, not that it answers the right question. That is why the table is always shown.
 - GST: tobacco and pan masala are left out, because their rates changed after our two documents.
 - Voice depends on the browser: Chrome and Safari yes, Firefox no. Chrome normally sends the sound to Google to turn it into words.
+  Reading aloud uses the best voice on the device. With a Google voice, Chrome sends the sentence to Google to turn it into sound.
   This app never receives or stores the sound. Voice has been tested with a pretend microphone, not yet with many real voices.
 - Speed limits are counted in one server's memory. It needs internet.
 

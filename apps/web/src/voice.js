@@ -4,7 +4,7 @@
 //   speak()   words -> sound      (the phone's or laptop's own voice)
 //
 // Our app never receives or stores the sound. It gets only the words.
-import { toHinglish } from '@ai-munim/shared';
+import { pickVoice, toHinglish } from '@ai-munim/shared';
 
 export const LANGUAGES = [
   { code: 'hi-IN', label: 'Hindi / Hinglish' },
@@ -61,22 +61,43 @@ export function listen({ lang, onWords, onEnd }) {
   };
 }
 
-// "₹1,540" -> "1540 rupees", because some voices read the ₹ sign wrongly or skip it.
-const forEars = (text) => text.replace(/₹\s?([\d,.]*\d)/g, (_, amount) => `${amount.replaceAll(',', '')} rupees`).replace(/→/g, ' to ');
+// Chrome fills its list of voices a moment after the page opens. Ask early, and wait a little if it is still empty.
+if (canSpeak) speechSynthesis.getVoices();
+function loadVoices() {
+  const ready = speechSynthesis.getVoices();
+  if (ready.length) return Promise.resolve(ready);
+  return new Promise((resolve) => {
+    const done = () => resolve(speechSynthesis.getVoices());
+    speechSynthesis.addEventListener?.('voiceschanged', done, { once: true });
+    setTimeout(done, 800);
+  });
+}
 
-export function speak(text, onEnd = () => {}) {
-  if (!canSpeak || !text) return onEnd();
+let current = null; // the sentence being read. Kept here, or Chrome may forget it and never call onend.
+
+// `say` is { hindi, english } from spokenAnswer().
+export async function speak(say, onEnd = () => {}) {
+  if (!canSpeak || !(say.hindi || say.english)) return onEnd();
   stopSpeaking();
-  const words = new SpeechSynthesisUtterance(forEars(text));
-  // Our Hinglish is in English letters, and an Indian English voice reads that best.
-  words.lang = /[\u0900-\u097F]/.test(text) ? 'hi-IN' : 'en-IN';
-  const voice = speechSynthesis.getVoices().find((v) => v.lang.replace('_', '-') === words.lang);
+  const mine = {};
+  current = mine;
+  const voices = await loadVoices();
+  if (current !== mine) return onEnd(); // stopped, or another answer started, while we waited
+
+  const hindiVoice = pickVoice(voices, 'hi-IN');
+  const inHindi = Boolean(say.hindi) && (Boolean(hindiVoice) || !voices.length); // other voices can't read हिंदी letters
+  const words = new SpeechSynthesisUtterance(inHindi ? say.hindi : say.english);
+  words.lang = inHindi ? 'hi-IN' : 'en-IN';
+  const voice = inHindi ? hindiVoice : pickVoice(voices, 'en-IN');
   if (voice) words.voice = voice;
+  words.rate = 0.95;
   words.onend = onEnd;
   words.onerror = onEnd;
+  mine.words = words;
   speechSynthesis.speak(words);
 }
 
 export function stopSpeaking() {
+  current = null;
   if (canSpeak) speechSynthesis.cancel();
 }

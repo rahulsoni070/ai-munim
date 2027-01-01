@@ -5,3 +5,4 @@ export * from './shop.js';
 export * from './reminder.js';
 export * from './hindi.js';
 export * from './bill.js';
+export * from './answer.js';
