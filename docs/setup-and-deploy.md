@@ -27,7 +27,7 @@ cp .env.example .env                # if you already have a .env, copy the new l
 
 1. Make a free key: https://aistudio.google.com/apikey
 2. Put it in `.env` as `LLM_API_KEY`. The other `LLM_` lines are already filled.
-3. No key yet? Leave it empty, and make `EMBED_MODEL=""` empty too. The app runs on simple rules.
+3. No key yet? Leave it empty. The app runs on simple rules.
 
 The free plan has small limits per minute and may use your prompts to improve Google's products.
 That is fine for made-up demo data. It is not fine for a real shop.
@@ -50,13 +50,10 @@ Now do [the manual test](manual-test.md), then `npm run eval:sales`. Put the rea
 
 ## 5. Put it online (Render, the quick way)
 
-1. render.com → New → Web Service → choose this repo and the branch.
-2. Language: **Docker**. It finds the `Dockerfile` by itself. Region: Singapore, close to your database.
-3. Instance: Free.
-4. Environment: add `DATABASE_URL`, `DATABASE_URL_POOLED`, `JWT_SECRET`, `LLM_API_KEY`, `LLM_BASE_URL`,
-   `LLM_MODEL`, `LLM_REASONING_EFFORT`, `LLM_FALLBACK_MODEL`, `EMBED_MODEL`, the same as in your `.env`.
-   **Not** `PORT`: Render sets that.
-5. Deploy. Open `https://your-app.onrender.com/api/health`. You should see `{"ok":true}`.
+1. render.com → New → **Blueprint** → choose this repo. It reads `render.yaml`: Docker, Singapore, Free.
+2. Render asks for 3 values. Paste them from your `.env`: `DATABASE_URL`, `DATABASE_URL_POOLED`, `LLM_API_KEY`.
+   It makes `JWT_SECRET` by itself. If you changed `EMBED_MODEL` in `.env`, add the same value in Render.
+3. Deploy. Open `https://your-app.onrender.com/api/health`. You should see `{"ok":true}`.
    The live link is `https`, so the mic works on your phone too.
 
 A free Render app sleeps when nobody uses it, and the first visit is then slow. Open it a few minutes before you show it.
